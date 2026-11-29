@@ -1,9 +1,8 @@
 /* ==========================================================================
    MagnaSync — Dashboard de Memória RAM (dashboardpedro)
 
-   Fluxo: login grava a sessão -> esta tela confere o cargo (Analista) ->
-   busca os servidores do hospital -> busca os dados de RAM do servidor
-   escolhido a cada 5 s. O back confere o cargo de novo (não confia no front).
+   Fluxo: a tela abre sem nenhuma validação de usuário/cargo -> busca os servidores
+   cadastrados -> busca os dados de RAM do servidor escolhido a cada 5 s.
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
@@ -17,12 +16,7 @@ const RAM_CONFIG = {
   // true = dados simulados, sem back (só para testar o visual)
   USAR_MOCK: false,
 
-  // Só o cargo abaixo vê a tela
-  VALIDAR_CARGO: true,
-  CARGO_PERMITIDO: 'Analista',
-
-  // Chaves do sessionStorage gravadas no login — CONFIRME com o login.js do grupo
-  CHAVE_ID: 'ID_USUARIO',
+  // Só para mostrar nome/cargo na sidebar, se existirem (nada é validado)
   CHAVE_NOME: 'NOME_USUARIO',
   CHAVE_CARGO: 'CARGO_USUARIO',
 
@@ -34,31 +28,17 @@ const RAM_CONFIG = {
 let limites = { atencao: 75, critico: 85, bloqueio: 90 };
 
 /* --------------------------------------------------------------------------
-   2. SESSÃO E ACESSO
+   2. SIDEBAR
    -------------------------------------------------------------------------- */
 function normalizarTexto(texto) {
   return String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 }
 
 function obterSessao() {
-  const sessao = {
-    id: sessionStorage.getItem(RAM_CONFIG.CHAVE_ID),
+  return {
     nome: sessionStorage.getItem(RAM_CONFIG.CHAVE_NOME),
     cargo: sessionStorage.getItem(RAM_CONFIG.CHAVE_CARGO)
   };
-  if (!sessao.id || !sessao.cargo) {
-    console.warn(
-      `[dashboardpedro] Sessão incompleta. Esperado no sessionStorage: ` +
-      `${RAM_CONFIG.CHAVE_ID}, ${RAM_CONFIG.CHAVE_CARGO}. Encontrado:`,
-      { ...sessionStorage }
-    );
-  }
-  return sessao;
-}
-
-function usuarioTemAcesso(sessao) {
-  if (!RAM_CONFIG.VALIDAR_CARGO) return true;
-  return normalizarTexto(sessao.cargo) === normalizarTexto(RAM_CONFIG.CARGO_PERMITIDO);
 }
 
 function preencherSidebar(sessao) {
@@ -69,33 +49,12 @@ function preencherSidebar(sessao) {
   document.getElementById('sidebar-user-role').textContent = sessao.cargo || '';
 }
 
-let temporizador = null;
-
-function mostrarAcessoNegado() {
-  clearInterval(temporizador);
-  document.getElementById('ram-conteudo').hidden = true;
-  document.getElementById('acesso-negado').hidden = false;
-}
-
-function mostrarConteudo() {
-  document.getElementById('acesso-negado').hidden = true;
-  document.getElementById('ram-conteudo').hidden = false;
-}
-
 /* --------------------------------------------------------------------------
    3. DADOS
    -------------------------------------------------------------------------- */
 async function chamarApi(caminho) {
-  const sessao = obterSessao();
-  const resposta = await fetch(`${RAM_CONFIG.API_BASE}${caminho}`, {
-    headers: { 'x-funcionario-id': sessao.id || '' }
-  });
+  const resposta = await fetch(`${RAM_CONFIG.API_BASE}${caminho}`);
 
-  if (resposta.status === 401 || resposta.status === 403) {
-    const erro = new Error('Acesso negado');
-    erro.acessoNegado = true;
-    throw erro;
-  }
   if (!resposta.ok) {
     let detalhe = '';
     try { detalhe = (await resposta.json()).erro || ''; } catch (e) { /* sem corpo JSON */ }
@@ -407,7 +366,6 @@ async function atualizar() {
     if (numero === requisicaoAtual) renderizarTudo(dados);
   } catch (erro) {
     if (numero !== requisicaoAtual) return;
-    if (erro.acessoNegado) return mostrarAcessoNegado();
     console.error(erro);
     definirTexto('ram-atualizado', 'Falha ao atualizar dados');
   }
@@ -427,16 +385,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const sessao = obterSessao();
   preencherSidebar(sessao);
 
-  if (!usuarioTemAcesso(sessao)) {
-    mostrarAcessoNegado();
-    return;
-  }
-  mostrarConteudo();
-
   try {
     if (!(await carregarServidores())) return;
   } catch (erro) {
-    if (erro.acessoNegado) return mostrarAcessoNegado();
     console.error(erro);
     definirTexto('ram-atualizado', 'Falha ao carregar os servidores');
     return;
@@ -445,5 +396,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('unit-selector').addEventListener('change', aoTrocarServidor);
   if (RAM_CONFIG.USAR_MOCK) iniciarMock(servidorSelecionado());
   atualizar();
-  temporizador = setInterval(atualizar, RAM_CONFIG.INTERVALO_ATUALIZACAO);
+  setInterval(atualizar, RAM_CONFIG.INTERVALO_ATUALIZACAO);
 });
