@@ -24,6 +24,17 @@
 
    Proporção 1.65fr / 1fr = mesma usada em .telemetry-grid do dashboard.css.
    -------------------------------------------------------------------------- */
+   *{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+   }
+
+   html, body{
+    overflow: hidden;
+    height: auto;
+   }
+
 .rede-grid {
   display: grid;
   grid-template-columns: 1.65fr 1fr;

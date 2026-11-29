@@ -28,7 +28,7 @@
    * ====================================================================== */
   const CONFIG = {
     // Servidor exibido ao abrir a tela (deve existir no <select id="unit-selector">)
-    servidorInicial: 'pacs-01',
+    servidorInicial: '1',
 
     // Quantidade de linhas exibidas no ranking de picos de latência
     tamanhoRanking: 5,
@@ -41,7 +41,11 @@
     // O de 85% é o limiar crítico citado no relatório da Sprint 3 (tabela `parametro`);
     // o de 70% (Atenção) é uma sugestão — ajuste para os valores do seu banco.
     bandaAtencaoPct: 70,
-    bandaCriticoPct: 80   
+    bandaCriticoPct: 80,
+
+    //  Limites de latência (ms)
+    latenciaAtencaoMs: 30,
+    latenciaCriticoMs: 90
   };
 
   /* ========================================================================
@@ -65,11 +69,35 @@
    * @param {number} ms
    * @returns {{texto:string, badgeClass:string}}
    */
+
   function classificarLatencia(ms) {
-    if (ms >= 80) return { texto: 'Crítico', badgeClass: 'kpi-badge critical' };
-    if (ms > 25) return { texto: 'Atenção', badgeClass: 'kpi-badge warn' };
-    return { texto: 'Estável', badgeClass: 'kpi-badge up' };
-  }
+
+    if (ms == null || !Number.isFinite(ms)) {
+        return {
+            texto: 'Sem dados',
+            badgeClass: 'kpi-badge'
+        };
+    }
+
+    if (ms > CONFIG.latenciaCriticoMs) {
+        return {
+            texto: 'Crítico',
+            badgeClass: 'kpi-badge critical'
+        };
+    }
+
+    if (ms > CONFIG.latenciaAtencaoMs) {
+        return {
+            texto: 'Atenção',
+            badgeClass: 'kpi-badge warn'
+        };
+    }
+
+    return {
+        texto: 'Estável',
+        badgeClass: 'kpi-badge up'
+    };
+}
 
   /* ========================================================================
    * 3. CAMADA DE DADOS  ◄◄◄ PONTO DE INTEGRAÇÃO COM A API
@@ -96,12 +124,57 @@
    * @param {string} servidorId
    * @returns {Promise<object>}
    */
+
   async function obterKpisRede(servidorId) {
-    // const resposta = await fetch(`/rede/kpis/${servidorId}`);
-    // if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
-    // return await resposta.json();
-    return mockKpisRede(servidorId);
-  }
+    const kpis = {};
+
+    // Recepção (Rx)
+    const resposta = await fetch(
+        `/dashboardRede/recepcao/${servidorId}`
+    );
+
+    if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
+
+    const dados = await resposta.json();
+
+    kpis.rxMbps = dados.rxMbps;
+
+    // Envio (Tx)
+    const respostaEnvio = await fetch(
+        `/dashboardRede/envio/${servidorId}`
+    );
+
+    if (!respostaEnvio.ok) throw new Error(`HTTP ${respostaEnvio.status}`);
+
+    const dadosEnvio = await respostaEnvio.json();
+
+    kpis.txMbps = dadosEnvio.txMbps;
+
+    // Utilização da banda
+    const respostaBanda = await fetch(
+        `/dashboardRede/utilizacaoBanda/${servidorId}`
+    );
+
+    if (!respostaBanda.ok) throw new Error(`HTTP ${respostaBanda.status}`);
+
+    const dadosBanda = await respostaBanda.json();
+
+    kpis.utilizacaoBandaPct = dadosBanda.utilizacaoBandaPct;
+    kpis.capacidadeMbps = null;
+
+    // Alertas nas últimas 24 horas
+    const respostaAlertas = await fetch(
+        `/dashboardRede/alertasAtivosRede/${servidorId}`
+    );
+
+    if (!respostaAlertas.ok) throw new Error(`HTTP ${respostaAlertas.status}`);
+
+    const dadosAlertas = await respostaAlertas.json();
+
+    kpis.alertasAtivos24h = dadosAlertas.alertasAtivos24h;
+
+    return kpis;
+}
 
   /**
    * Série temporal Rx x Tx (últimos 30 minutos).
@@ -119,11 +192,17 @@
    * @returns {Promise<object>}
    */
   async function obterTrafegoRxTx(servidorId) {
-    // const resposta = await fetch(`/rede/trafego/${servidorId}`);
-    // if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
-    // return await resposta.json();
-    return mockTrafegoRxTx(servidorId);
-  }
+
+    const resposta = await fetch(
+        `/dashboardRede/historicoTrafego/${servidorId}`
+    );
+
+    if (!resposta.ok) {
+        throw new Error(`HTTP ${resposta.status}`);
+    }
+
+    return await resposta.json();
+}
 
   /**
    * Latência medida + previsão para os próximos minutos.
@@ -142,11 +221,21 @@
    * @returns {Promise<object>}
    */
   async function obterPrevisaoLatencia(servidorId) {
-    // const resposta = await fetch(`/rede/latencia/previsao/${servidorId}`);
-    // if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
-    // return await resposta.json();
-    return mockPrevisaoLatencia(servidorId);
-  }
+
+    const resposta = await fetch(
+        `/dashboardRede/previsaoLatencia/${servidorId}`
+    );
+
+    if (!resposta.ok) {
+        throw new Error(`HTTP ${resposta.status}`);
+    }
+
+    const dados = await resposta.json();
+
+    console.log("Dados da previsão de latência:", dados);
+
+    return dados;
+}
 
   /**
    * Ranking dos maiores picos de latência (um registro por intervalo de 1h).
@@ -200,7 +289,7 @@
     }
   };
 
-  const mockPerfil = (id) => MOCK_PERFIS[id] || MOCK_PERFIS[CONFIG.servidorInicial];
+  const mockPerfil = (id) => MOCK_PERFIS[id] || MOCK_PERFIS['pacs-01'];
   const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
 
   /** Gerador pseudo-aleatório determinístico (mulberry32). */
@@ -245,40 +334,26 @@
     };
   }
 
-  async function mockKpisRede(servidorId) {
-    const perfil = mockPerfil(servidorId);
-    const { rxMbps, txMbps, capacidadeMbps } = await mockTrafegoRxTx(servidorId);
-    const rx = rxMbps[rxMbps.length - 1];
-    const tx = txMbps[txMbps.length - 1];
+  // 1) O MOCK (o seu original, sem nada dentro dele)
+async function mockPrevisaoLatencia(servidorId) {
+  const perfil = mockPerfil(servidorId);
+  const aleatorio = criarGerador(perfil.semente + 100);
 
-    return {
-      rxMbps: rx,
-      txMbps: tx,
-      utilizacaoBandaPct: Math.round((Math.max(rx, tx) / capacidadeMbps) * 100),
-      capacidadeMbps,
-      alertasAtivos24h: perfil.alertas
-    };
-  }
+  const historicoMs = Array.from({ length: MOCK_PONTOS_LAT_HIST }, () =>
+    Math.round(Math.max(1, perfil.latBase + (aleatorio() * 2 - 1) * perfil.latOscilacao)));
 
-  async function mockPrevisaoLatencia(servidorId) {
-    const perfil = mockPerfil(servidorId);
-    const aleatorio = criarGerador(perfil.semente + 100);
+  // Previsão fictícia: continua a partir do último valor medido com a tendência do perfil
+  const ultimo = historicoMs[historicoMs.length - 1];
+  const previsaoMs = Array.from({ length: MOCK_PONTOS_LAT_PREV }, (_, i) =>
+    Math.round(Math.max(1, ultimo + perfil.latTendencia * (i + 1) + (aleatorio() * 2 - 1))));
 
-    const historicoMs = Array.from({ length: MOCK_PONTOS_LAT_HIST }, () =>
-      Math.round(Math.max(1, perfil.latBase + (aleatorio() * 2 - 1) * perfil.latOscilacao)));
-
-    // Previsão fictícia: continua a partir do último valor medido com a tendência do perfil
-    const ultimo = historicoMs[historicoMs.length - 1];
-    const previsaoMs = Array.from({ length: MOCK_PONTOS_LAT_PREV }, (_, i) =>
-      Math.round(Math.max(1, ultimo + perfil.latTendencia * (i + 1) + (aleatorio() * 2 - 1))));
-
-    return {
-      historicoLabels: mockRotulosMinutos(MOCK_PONTOS_LAT_HIST, -(MOCK_PONTOS_LAT_HIST - 1)),
-      historicoMs,
-      previsaoLabels: mockRotulosMinutos(MOCK_PONTOS_LAT_PREV, 1),
-      previsaoMs
-    };
-  }
+  return {
+    historicoLabels: mockRotulosMinutos(MOCK_PONTOS_LAT_HIST, -(MOCK_PONTOS_LAT_HIST - 1)),
+    historicoMs,
+    previsaoLabels: mockRotulosMinutos(MOCK_PONTOS_LAT_PREV, 1),
+    previsaoMs
+  };
+}
 
   async function mockRankingPicosLatencia(servidorId) {
     const perfil = mockPerfil(servidorId);
@@ -462,21 +537,45 @@
       data: {
         labels: [],
         datasets: [
-          {
-            label: 'Latência medida',
-            data: [],
-            ...estiloLinha(COR_RX),
-            backgroundColor: degrade('26, 74, 135'),
-            fill: true
-          },
-          {
-            label: 'Previsão',
-            data: [],
-            ...estiloLinha(COR_TX),
-            borderDash: [6, 4], // tracejada: deixa claro que é estimativa
-            fill: false
-          }
-        ]
+    {
+        label: 'Latência medida',
+        data: [],
+        ...estiloLinha(COR_RX),
+        backgroundColor: degrade('26, 74, 135'),
+        fill: true
+    },
+    {
+        label: 'Previsão',
+        data: [],
+        ...estiloLinha(COR_TX),
+        borderDash: [6, 4],
+        fill: false
+    },
+    {
+        label: `Atenção (${CONFIG.latenciaAtencaoMs} ms)`,
+        data: [],
+        borderColor: '#F59E0B',
+        backgroundColor: '#F59E0B',
+        borderWidth: 1.5,
+        borderDash: [5, 5],
+        pointRadius: 0,
+        pointHoverRadius: 0,
+        tension: 0,
+        fill: false
+    },
+    {
+        label: `Crítico (${CONFIG.latenciaCriticoMs} ms)`,
+        data: [],
+        borderColor: '#DC2626',
+        backgroundColor: '#DC2626',
+        borderWidth: 1.5,
+        borderDash: [5, 5],
+        pointRadius: 0,
+        pointHoverRadius: 0,
+        tension: 0,
+        fill: false
+    }
+]
       },
       options: {
         responsive: true,
@@ -485,14 +584,36 @@
         plugins: {
           legend: LEGENDA_PADRAO,
           tooltip: {
-            ...TOOLTIP_PADRAO,
-            // O último ponto medido é repetido na série de previsão só para ligar as linhas;
-            // aqui escondemos essa duplicata do tooltip.
-            filter: (item) => !(item.datasetIndex === 1 && item.dataIndex === totalPontosMedidos - 1),
-            callbacks: {
-              label: (c) => ` ${c.dataset.label}: ${c.parsed.y} ms`
-            }
-          }
+    ...TOOLTIP_PADRAO,
+
+    filter: (item) => {
+
+        // Oculta as linhas de referência do tooltip
+        if (item.datasetIndex >= 2) return false;
+
+        // Evita duplicar o último ponto medido
+        if (
+            item.datasetIndex === 1 &&
+            item.dataIndex === totalPontosMedidos - 1
+        ) {
+            return false;
+        }
+
+        return true;
+    },
+
+    callbacks: {
+
+        label: (c) => {
+
+            const valor = c.parsed.y;
+
+            const status = classificarLatencia(valor);
+
+            return ` ${c.dataset.label}: ${valor} ms - ${status.texto}`;
+        }
+    }
+}
         },
         scales: {
           x: { grid: { display: false }, ticks: TICKS_X },
@@ -510,53 +631,165 @@
 
   /** @param {object} d Resultado de obterKpisRede() */
   function renderizarKpis(d) {
-    definirTexto('kpi-rx', formatarMbps(d.rxMbps));
-    definirTexto('kpi-tx', formatarMbps(d.txMbps));
 
-    const banda = classificarBanda(d.utilizacaoBandaPct);
-    definirTexto('kpi-banda', `${d.utilizacaoBandaPct}%`);
-    definirBadge('kpi-banda-badge', banda.texto, banda.badgeClass);
+    // Recepção
+    definirTexto(
+        'kpi-rx',
+        d.rxMbps == null ? '--' : formatarMbps(d.rxMbps)
+    );
 
-    // Capacidade do link no tooltip do card (ex.: "72% de 1.000 Mbps")
-    const cardBanda = document.getElementById('kpi-banda')?.closest('.kpi-card');
-    if (cardBanda && d.capacidadeMbps) {
-      cardBanda.title = `${d.utilizacaoBandaPct}% de ${formatarMbps(d.capacidadeMbps)}`;
-    }
+    // Envio
+    definirTexto(
+        'kpi-tx',
+        d.txMbps == null ? '--' : formatarMbps(d.txMbps)
+    );
 
-    definirTexto('kpi-alertas', String(d.alertasAtivos24h));
-    if (d.alertasAtivos24h > 0) {
-      definirBadge('kpi-alertas-badge', 'Relatados', 'kpi-badge warn');
+    // Utilização da banda
+    if (d.utilizacaoBandaPct == null) {
+
+        definirTexto('kpi-banda', '--');
+
+        definirBadge(
+            'kpi-banda-badge',
+            'Sem dados',
+            'kpi-badge'
+        );
+
     } else {
-      definirBadge('kpi-alertas-badge', 'Nenhum', 'kpi-badge up');
+
+        const banda = classificarBanda(d.utilizacaoBandaPct);
+
+        definirTexto(
+            'kpi-banda',
+            `${d.utilizacaoBandaPct}%`
+        );
+
+        definirBadge(
+            'kpi-banda-badge',
+            banda.texto,
+            banda.badgeClass
+        );
     }
-  }
+
+    // Capacidade do link
+    const cardBanda = document.getElementById('kpi-banda')
+        ?.closest('.kpi-card');
+
+    if (cardBanda) {
+        cardBanda.title = d.capacidadeMbps
+            ? `${d.utilizacaoBandaPct}% de ${formatarMbps(d.capacidadeMbps)}`
+            : '';
+    }
+
+    // Alertas
+    definirTexto(
+        'kpi-alertas',
+        String(d.alertasAtivos24h)
+    );
+
+    if (d.alertasAtivos24h > 0) {
+
+        definirBadge(
+            'kpi-alertas-badge',
+            'Relatados',
+            'kpi-badge warn'
+        );
+
+    } else {
+
+        definirBadge(
+            'kpi-alertas-badge',
+            'Nenhum',
+            'kpi-badge up'
+        );
+    }
+}
 
   /** @param {object} d Resultado de obterTrafegoRxTx() */
   function renderizarTrafego(d) {
-    if (!graficoTrafego) return;
+
+    console.log("Renderizando gráfico:", d);
+    console.log("Instância Chart.js:", graficoTrafego);
+
+    if (!graficoTrafego) {
+        console.warn("Gráfico de tráfego não inicializado");
+        return;
+    }
+
     graficoTrafego.data.labels = d.labels;
+
     graficoTrafego.data.datasets[0].data = d.rxMbps;
+
     graficoTrafego.data.datasets[1].data = d.txMbps;
-    if (d.capacidadeMbps) graficoTrafego.options.scales.y.suggestedMax = d.capacidadeMbps;
+
+    delete graficoTrafego.options.scales.y.suggestedMax;
+
     graficoTrafego.update();
-  }
+
+    console.log("Gráfico atualizado com sucesso");
+}
 
   /** @param {object} d Resultado de obterPrevisaoLatencia() */
   function renderizarLatencia(d) {
+
     if (!graficoLatencia) return;
 
     totalPontosMedidos = d.historicoMs.length;
-    const vazioMedido = new Array(d.previsaoMs.length).fill(null);
-    const vazioPrevisto = new Array(Math.max(0, totalPontosMedidos - 1)).fill(null);
-    const ultimoMedido = d.historicoMs[totalPontosMedidos - 1];
 
-    graficoLatencia.data.labels = [...d.historicoLabels, ...d.previsaoLabels];
-    // série 1: medido + vazio no trecho previsto
-    graficoLatencia.data.datasets[0].data = [...d.historicoMs, ...vazioMedido];
-    // série 2: vazio no trecho medido, exceto o último ponto (liga as linhas) + previsão
-    graficoLatencia.data.datasets[1].data = [...vazioPrevisto, ultimoMedido, ...d.previsaoMs];
+    if (totalPontosMedidos === 0) {
+
+        graficoLatencia.data.labels = [];
+
+        graficoLatencia.data.datasets.forEach(dataset => {
+            dataset.data = [];
+        });
+
+        graficoLatencia.update();
+
+        return;
+    }
+
+    const vazioMedido =
+        new Array(d.previsaoMs.length).fill(null);
+
+    const vazioPrevisto =
+        new Array(Math.max(0, totalPontosMedidos - 1)).fill(null);
+
+    const ultimoMedido =
+        d.historicoMs[totalPontosMedidos - 1];
+
+    // Horários do gráfico
+    graficoLatencia.data.labels = [
+        ...d.historicoLabels,
+        ...d.previsaoLabels
+    ];
+
+    // Dataset 0 - Latência medida
+    graficoLatencia.data.datasets[0].data = [
+        ...d.historicoMs,
+        ...vazioMedido
+    ];
+
+    // Dataset 1 - Previsão
+    graficoLatencia.data.datasets[1].data = [
+        ...vazioPrevisto,
+        ultimoMedido,
+        ...d.previsaoMs
+    ];
+
+    // Quantidade total de pontos
+    const totalPontos = graficoLatencia.data.labels.length;
+
+    // Dataset 2 - Limite de atenção
+    graficoLatencia.data.datasets[2].data =
+        new Array(totalPontos).fill(CONFIG.latenciaAtencaoMs);
+
+    // Dataset 3 - Limite crítico
+    graficoLatencia.data.datasets[3].data =
+        new Array(totalPontos).fill(CONFIG.latenciaCriticoMs);
+
     graficoLatencia.update();
-  }
+}
 
   /** "2026-11-16T14:00:00" -> "16/11/2026" */
   const formatarData = (iso) =>
@@ -610,31 +843,62 @@
   let ultimaRequisicao = 0;
 
   /** Busca todos os dados do servidor e atualiza a tela. */
-  async function carregarPainel(servidorId) {
+async function carregarPainel(servidorId) {
+
     const requisicao = ++ultimaRequisicao;
 
+    mostrarErro('');
+
+    // KPIs
     try {
-      const [kpis, trafego, latencia, ranking] = await Promise.all([
-        obterKpisRede(servidorId),
-        obterTrafegoRxTx(servidorId),
-        obterPrevisaoLatencia(servidorId),
-        obterRankingPicosLatencia(servidorId)
-      ]);
+        const kpis = await obterKpisRede(servidorId);
 
-      if (requisicao !== ultimaRequisicao) return; // resposta obsoleta
+        if (requisicao !== ultimaRequisicao) return;
 
-      mostrarErro('');
-      renderizarKpis(kpis);
-      renderizarTrafego(trafego);
-      renderizarLatencia(latencia);
-      renderizarRanking(ranking);
+        renderizarKpis(kpis);
+
     } catch (erro) {
-      console.error('[Visão Rede] Falha ao carregar os dados:', erro);
-      if (requisicao === ultimaRequisicao) {
-        mostrarErro('Não foi possível carregar os dados de rede. Verifique a conexão e tente novamente.');
-      }
+        console.error("Erro nas KPIs:", erro);
     }
-  }
+
+    // Histórico de tráfego
+    try {
+        console.log("Iniciando carregamento do gráfico");
+
+        const trafego = await obterTrafegoRxTx(servidorId);
+
+        console.log("Dados do tráfego:", trafego);
+
+        if (requisicao !== ultimaRequisicao) return;
+
+        renderizarTrafego(trafego);
+
+    } catch (erro) {
+        console.error("Erro no gráfico:", erro);
+    }
+
+    // Carregamento da previsão de latência
+try {
+
+    const latencia = await obterPrevisaoLatencia(servidorId);
+
+    if (requisicao !== ultimaRequisicao) return;
+
+    console.log("Previsão recebida:", latencia);
+
+    renderizarLatencia(latencia);
+
+} catch (erro) {
+
+    console.error("Erro ao carregar previsão:", erro);
+
+    if (requisicao === ultimaRequisicao) {
+        mostrarErro(
+            'Não foi possível carregar a previsão de latência.'
+        );
+    }
+}
+}
 
   /** Nome e cargo do usuário logado (mesma fonte usada no dashboard.js). */
   function atualizarPerfilSidebar() {

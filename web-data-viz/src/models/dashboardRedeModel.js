@@ -20,30 +20,66 @@ function envio(id_equipamento){
 
 function utilizacaoBanda(id_equipamento){
     console.log("UTILIZAÇÃO BANDA MODEL");
-        var instrucaoSql = `
-            SELECT valor_captura FROM vw_historico_leituras WHERE componente = "Rede - Download (%)" AND id_equipamento = ${id_equipamento} ORDER BY id_leitura DESC LIMIT 1;
-        `;
-        console.log("Executando a instrução SQL: \n" + instrucaoSql);
-        return database.executar(instrucaoSql);
+
+    var instrucaoSql = `
+        SELECT valor_captura
+        FROM vw_historico_leituras
+        WHERE componente = "Rede - Download (%)"
+        AND id_equipamento = ${id_equipamento}
+        ORDER BY id_leitura DESC
+        LIMIT 1;
+    `;
+
+    console.log("Executando a instrução SQL: \n" + instrucaoSql);
+
+    return database.executar(instrucaoSql);
 }
 
 function alertasAtivosRede(id_equipamento){
     console.log("ALERTAS REDE MODEL");
-        var instrucaoSql = `
-            SELECT valor_captura FROM vw_historico_leituras WHERE componente = "Rede - Download (%)" AND id_equipamento = ${id_equipamento} ORDER BY id_leitura DESC LIMIT 1;
-        `;
-        console.log("Executando a instrução SQL: \n" + instrucaoSql);
-        return database.executar(instrucaoSql);
-}
-//alertasAtivosRede ainda não está pronta! Falta as métricas serem definidas para o Java inserir
 
-function historicoTrafego(id_equipamento){
+    var instrucaoSql = `
+        SELECT COUNT(a.id) AS quantidade_alertas
+        FROM alerta a
+        JOIN leitura l
+            ON a.leitura_id = l.id
+        JOIN componente c
+            ON l.fkComponente = c.id
+        JOIN tipoComponente tc
+            ON c.fkTipo = tc.id
+        WHERE l.fkEquipamento = ${id_equipamento}
+        AND tc.tipo LIKE 'Rede%'
+        AND a.data_hora >= NOW() - INTERVAL 24 HOUR
+        AND a.data_hora <= NOW();
+    `;
+
+    console.log("Executando a instrução SQL: \n" + instrucaoSql);
+
+    return database.executar(instrucaoSql);
+}
+
+function historicoTrafego(id_equipamento) {
     console.log("HISTÓRICO REDE MODEL");
-        var instrucaoSql = `
-            SELECT componente, valor_captura, data_hora FROM vw_historico_leituras WHERE componente IN ("Rede - Download", "Rede - Upload") AND id_equipamento = ${id_equipamento} AND data_hora >= NOW() - INTERVAL 60 minute AND data_hora <= NOW() ORDER BY data_hora ASC;
-        `;
-        console.log("Executando a instrução SQL: \n" + instrucaoSql);
-        return database.executar(instrucaoSql);
+
+    var instrucaoSql = `
+        SELECT
+            componente,
+            valor_captura,
+            data_hora
+        FROM vw_historico_leituras
+        WHERE componente IN (
+            'Rede - Download',
+            'Rede - Upload'
+        )
+        AND id_equipamento = ${id_equipamento}
+        AND data_hora >= NOW() - INTERVAL 30 MINUTE
+        AND data_hora <= NOW()
+        ORDER BY data_hora ASC;
+    `;
+
+    console.log("Executando a instrução SQL: \n" + instrucaoSql);
+
+    return database.executar(instrucaoSql);
 }
 
 function previsaoLatencia(id_equipamento){

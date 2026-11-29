@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MagnaSync – Visão Rede | Monitoramento de Fluxo DICOM e Tráfego de Rede</title>
@@ -75,9 +76,9 @@
 
         <div class="topbar-actions">
           <select class="select-unit" id="unit-selector" aria-label="Selecionar Servidor PACS">
-            <option value="pacs-01">Servidor PACS 01 – Armazenamento Principal</option>
-            <option value="pacs-02">Servidor PACS 02 – Contingência</option>
-            <option value="pacs-03">Servidor PACS 03 – Indexação DICOM</option>
+            <option value="1">Servidor PACS 01 – Armazenamento Principal</option>
+            <option value="2">Servidor PACS 02 – Contingência</option>
+            <option value="3">Servidor PACS 03 – Indexação DICOM</option>
           </select>
           <a href="../index.html" class="topbar-button">Página Inicial</a>
         </div>
@@ -121,7 +122,7 @@
             </div>
 
             <div class="kpi-card">
-              <span>Alertas de rede ativos (24h)</span>
+              <span>Alertas de Rede nas Últimas 24h</span>
               <div class="kpi-row">
                 <strong id="kpi-alertas">--</strong>
                 <span class="kpi-badge normal" id="kpi-alertas-badge">--</span>
