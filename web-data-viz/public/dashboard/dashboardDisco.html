@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MagnaSync – Gestão Preditiva de Capacidade e Armazenamento DICOM</title>
+    <link rel="icon" type="image/png" href="../assets/imgs/logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+        rel="stylesheet" />
+
+    <link rel="stylesheet" href="../css/dashboard.css" />
+    <link rel="stylesheet" href="../css/dashboardDisco.css" />
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="../js/dashboardDisco.js" defer></script>
+</head>
+
+<body>
+    <!-- ===================== MODAL: ABRIR CHAMADO ===================== -->
+    <div id="modal-chamado" class="modal-chamado-overlay" onclick="if(event.target === this) fecharModalChamado()">
+        <div class="modal-chamado-card" role="dialog" aria-modal="true" aria-labelledby="modal-chamado-titulo">
+            <h3 id="modal-chamado-titulo">Abrir Chamado</h3>
+            <p>Você deseja ser redirecionado para tela de abrir chamado?</p>
+            <div class="modal-chamado-acoes">
+                <button type="button" class="btn-chamado-nao" onclick="fecharModalChamado()">Não</button>
+                <button type="button" class="btn-chamado-sim" onclick="confirmarRedirecionamentoChamado()">Sim</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== MODAL: RELATÓRIO DO SERVIDOR ===================== -->
+    <div id="modal-relatorio" class="modal-relatorio-overlay"
+        onclick="if(event.target === this) fecharModalRelatorio()">
+        <div class="modal-relatorio-card" role="dialog" aria-modal="true" aria-labelledby="modal-relatorio-titulo">
+            <div class="modal-relatorio-header">
+                <div>
+                    <span class="modal-relatorio-tag">RELATÓRIO PREDITIVO DE CAPACIDADE PACS</span>
+                    <h3 id="modal-relatorio-titulo">PACS-SRV-01 – Armazenamento Principal</h3>
+                </div>
+                <button type="button" class="btn-fechar-relatorio" onclick="fecharModalRelatorio()"
+                    title="Fechar relatório" aria-label="Fechar relatório">
+                    &times;
+                </button>
+            </div>
+
+            <div class="modal-relatorio-body">
+                <div class="relatorio-meta-bar">
+                    <span><strong>Unidade Hospitalar:</strong> <span id="rel-modal-hospital">Hospital Central São
+                            Paulo</span></span>
+                    <span><strong>Data de Emissão:</strong> <span id="rel-modal-data-emissao">--/--/----</span></span>
+                </div>
+
+                <div class="relatorio-tabela-resumo">
+                    <div class="relatorio-linha">
+                        <span>Status Operacional</span>
+                        <strong id="rel-modal-status">--</strong>
+                    </div>
+                    <div class="relatorio-linha">
+                        <span>Capacidade Total Instalada</span>
+                        <strong id="rel-modal-capacidade-total">--</strong>
+                    </div>
+                    <div class="relatorio-linha">
+                        <span>Volume Utilizado Atual</span>
+                        <strong id="rel-modal-utilizado">--</strong>
+                    </div>
+                    <div class="relatorio-linha">
+                        <span>Espaço Livre Total</span>
+                        <strong id="rel-modal-livre">--</strong>
+                    </div>
+                    <div class="relatorio-linha">
+                        <span>Limite Crítico Configurado</span>
+                        <strong id="rel-modal-limite">--</strong>
+                    </div>
+                    <div class="relatorio-linha">
+                        <span>Margem até o Limite Crítico</span>
+                        <strong id="rel-modal-margem">--</strong>
+                    </div>
+                    <div class="relatorio-linha">
+                        <span>Taxa Média de Crescimento (7d)</span>
+                        <strong id="rel-modal-taxa">--</strong>
+                    </div>
+                    <div class="relatorio-linha destaque">
+                        <span>Previsão de Atingimento do Limite</span>
+                        <strong id="rel-modal-previsao">--</strong>
+                    </div>
+                </div>
+
+                <div class="relatorio-parecer-box">
+                    <strong>RECOMENDAÇÃO GERENCIAL</strong>
+                    <p id="rel-modal-recomendacao">--</p>
+                </div>
+            </div>
+
+            <div class="modal-relatorio-footer">
+                <button type="button" class="btn-relatorio-exportar" onclick="exportarRelatorioPDF()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                    <span>Exportar relatório</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-app">
+
+        <!-- ===================== MODAL: TODOS OS SERVIDORES PACS ===================== -->
+        <div id="modal-servidores" class="modal-relatorio-overlay"
+            onclick="if(event.target === this) fecharModalServidores()">
+            <div class="modal-relatorio-card modal-servidores-card" role="dialog" aria-modal="true"
+                aria-labelledby="modal-servidores-titulo">
+                <div class="modal-relatorio-header">
+                    <div>
+                        <span class="modal-relatorio-tag">INVENTÁRIO E PRIORIZAÇÃO PACS</span>
+                        <h3 id="modal-servidores-titulo">Risco de Capacidade — Todos os Servidores</h3>
+                    </div>
+                    <button type="button" class="btn-fechar-relatorio" onclick="fecharModalServidores()" title="Fechar"
+                        aria-label="Fechar">
+                        &times;
+                    </button>
+                </div>
+
+                <div class="modal-relatorio-body">
+                    <div class="servidores-modal-lista" id="lista-todos-servidores-modal">
+                        <!-- Preenchido dinamicamente pelo dashboardDisco.js -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================== SIDEBAR ===================== -->
+        <aside class="dash-sidebar">
+            <a href="../index.html" class="sidebar-logo" title="Voltar para a página inicial">
+                <img src="../assets/imgs/logo.png" alt="Logo MagnaSync" class="logo-img" />
+                <span>Magna<span>Sync</span></span>
+            </a>
+
+            <nav class="sidebar-nav" aria-label="Navegação do Dashboard">
+                <a href="dashboard.html#overview" class="nav-link">Visão Geral</a>
+                <a href="dashboardCpu.html" class="nav-link">Visão CPU</a>
+                <a href="dashboardDisco.html" class="nav-link active">Armazenamento DICOM</a>
+                <a href="dashboard.html#relatorio" class="nav-link">Relatório</a>
+                <a href="dashboard.html#suporte" class="nav-link">Suporte</a>
+                <a href="dashboard.html#cadastro" class="nav-link">Cadastro</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button type="button" class="button-chamado" onclick="abrirModalChamado()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    </svg>
+                    <span>Abrir Chamado</span>
+                </button>
+
+                <a href="../index.html" class="button-exit" onclick="sessionStorage.clear()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                    <span>Sair</span>
+                </a>
+
+                <div class="user-profile">
+                    <div class="user-avatar" id="sidebar-user-avatar">BS</div>
+                    <div class="user-info">
+                        <span class="user-name" id="sidebar-user-name">Bianca Silva</span>
+                        <span class="user-role" id="sidebar-user-role">Gerente de TI</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ===================== CONTEÚDO PRINCIPAL ===================== -->
+        <main class="dash-main">
+            <div class="dash-content">
+                <section class="dash-view disco-view">
+
+                    <!-- Cabeçalho Superior (conforme layout referência) -->
+                    <header class="disco-header">
+                        <div class="disco-header-left">
+                            <h1>Gestão Preditiva de Capacidade e Armazenamento DICOM</h1>
+                            <p id="servidor-subtitulo">Servidor Monitorado: PACS-SRV-01 – Armazenamento Principal</p>
+                        </div>
+
+                        <div class="disco-header-actions">
+                            <div class="server-select-box">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5B7396"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="2" y="3" width="20" height="7" rx="2" />
+                                    <rect x="2" y="14" width="20" height="7" rx="2" />
+                                    <line x1="6" y1="6.5" x2="6.01" y2="6.5" />
+                                    <line x1="6" y1="17.5" x2="6.01" y2="17.5" />
+                                </svg>
+                                <select id="unit-selector" aria-label="Selecionar Servidor PACS">
+                                    <option value="1">PACS-SRV-01</option>
+                                    <option value="2">PACS-SRV-02</option>
+                                    <option value="3">PACS-SRV-03</option>
+                                </select>
+                            </div>
+
+                            <button type="button" class="btn-relatorio-servidor" onclick="abrirModalRelatorio()">
+                                Relatório servidor
+                            </button>
+                        </div>
+                    </header>
+
+                    <!-- Linha 1: 4 Cards de KPIs Estratégicos -->
+                    <section class="disco-kpi-grid">
+                        <!-- KPI 1: Ocupação Atual -->
+                        <div class="disco-kpi-card">
+                            <div class="disco-kpi-top">
+                                <span class="disco-kpi-title">Ocupação Atual</span>
+                            </div>
+                            <strong class="disco-kpi-value" id="kpi-ocupacao-pct">78,5%</strong>
+                            <span class="disco-kpi-sub" id="kpi-ocupacao-detalhe">1.570 GB de 2.000 GB</span>
+                            <div class="disco-kpi-progress">
+                                <div class="disco-kpi-progress-bar" id="kpi-ocupacao-bar" style="width: 78.5%;"></div>
+                            </div>
+                        </div>
+
+                        <!-- KPI 2: Margem até Limite Crítico -->
+                        <div class="disco-kpi-card">
+                            <div class="disco-kpi-top">
+                                <span class="disco-kpi-title">Margem até Limite Crítico</span>
+                            </div>
+                            <strong class="disco-kpi-value" id="kpi-margem-gb">230 GB</strong>
+                            <span class="disco-kpi-sub" id="kpi-margem-detalhe">Restantes até 90% (1.800 GB)</span>
+                            <span class="disco-kpi-foot" id="kpi-margem-foot">11,5% de margem disponível</span>
+                        </div>
+
+                        <!-- KPI 3: Taxa Média de Crescimento -->
+                        <div class="disco-kpi-card">
+                            <div class="disco-kpi-top">
+                                <span class="disco-kpi-title">Taxa Média de Crescimento</span>
+                            </div>
+                            <strong class="disco-kpi-value" id="kpi-taxa-crescimento">+18,4 GB/dia</strong>
+                            <div>
+                                <span class="disco-kpi-pill">Média últimos 7 dias</span>
+                            </div>
+                        </div>
+
+                        <!-- KPI 4: Previsão de Saturação -->
+                        <div class="disco-kpi-card">
+                            <div class="disco-kpi-top">
+                                <span class="disco-kpi-title">Previsão de Saturação</span>
+                                <span class="disco-kpi-status-badge warn" id="kpi-previsao-badge">Atenção</span>
+                            </div>
+                            <strong class="disco-kpi-value" id="kpi-dias-restantes">12,5 dias</strong>
+                            <span class="disco-kpi-sub" id="kpi-data-estimada">Estimativa: 30/11/2026</span>
+                            <span class="disco-kpi-foot" id="kpi-limite-foot">Até o limite crítico de 90%</span>
+                        </div>
+                    </section>
+
+                    <!-- Linha 2: Projeção de Esgotamento (65%) + Risco entre Servidores (35%) -->
+                    <section class="disco-middle-grid">
+                        <!-- Esquerda: Projeção de Esgotamento de Disco -->
+                        <article class="dash-card disco-card">
+                            <div class="disco-card-header">
+                                <div>
+                                    <h2>Projeção de Esgotamento de Disco</h2>
+                                    <small>Histórico de ocupação e tendência de capacidade</small>
+                                </div>
+                                <span class="badge-data-limite" id="badge-data-limite">30/11/2026</span>
+                            </div>
+
+                            <div class="limite-tag-inline" id="label-limite-inline">LIMITE CRÍTICO · 90%</div>
+
+                            <div class="chart-wrapper">
+                                <canvas id="chartProjecaoDisco"></canvas>
+                            </div>
+                        </article>
+
+                        <!-- Direita: Risco de Capacidade entre Servidores PACS -->
+                        <article class="dash-card disco-card">
+                            <div class="disco-card-header">
+                                <div>
+                                    <h2>Risco de Capacidade entre Servidores PACS</h2>
+                                    <small>Priorização por tempo até o limite crítico</small>
+                                </div>
+                            </div>
+
+                            <div class="servidores-risco-list" id="lista-risco-servidores">
+                                <!-- Preenchido dinamicamente pelo dashboardDisco.js -->
+                            </div>
+
+                            <div class="servidores-risco-footer">
+                                <span class="servidores-online-dot">
+                                    <i></i>
+                                    <span id="total-servidores-label">3 servidores monitorados</span>
+                                </span>
+                                <button type="button" class="btn-ver-todos" onclick="abrirModalServidores()">Ver todos
+                                    &rarr;</button>
+                            </div>
+                        </article>
+                    </section>
+
+                    <!-- Linha 3: Evolução do Consumo Diário (100% largura) -->
+                    <section class="disco-bottom-row">
+                        <article class="dash-card disco-card">
+                            <div class="disco-card-header">
+                                <div>
+                                    <h2>Evolução do Consumo Diário (GB)</h2>
+                                    <small id="subtitulo-consumo-diario">Variação de armazenamento nos últimos 14
+                                        dias</small>
+                                </div>
+
+                                <select class="select-periodo-consumo" id="periodo-consumo-selector"
+                                    aria-label="Selecionar período de consumo">
+                                    <option value="14">Últimos 14 dias</option>
+                                    <option value="7">Últimos 7 dias</option>
+                                </select>
+                            </div>
+
+                            <div class="chart-wrapper">
+                                <canvas id="chartConsumoDiario"></canvas>
+                            </div>
+                        </article>
+                    </section>
+
+                </section>
+            </div>
+        </main>
+
+    </div>
+</body>
+
+</html>
