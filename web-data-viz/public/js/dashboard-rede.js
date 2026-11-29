@@ -355,18 +355,22 @@ async function mockPrevisaoLatencia(servidorId) {
   };
 }
 
-  async function mockRankingPicosLatencia(servidorId) {
-    const perfil = mockPerfil(servidorId);
-    return {
-      picos: perfil.ranking.map(([diasAtras, hora, latenciaMs]) => {
-        const inicio = new Date();
-        inicio.setDate(inicio.getDate() - diasAtras);
-        inicio.setHours(hora, 0, 0, 0);
-        const fim = new Date(inicio.getTime() + 60 * 60 * 1000);
-        return { inicio: inicio.toISOString(), fim: fim.toISOString(), latenciaMs };
-      })
-    };
-  }
+  async function obterRankingPicosLatencia(servidorId) {
+
+    const resposta = await fetch(
+        `/dashboardRede/rankingLatencia/${servidorId}`
+    );
+
+    if (!resposta.ok) {
+        throw new Error(`HTTP ${resposta.status}`);
+    }
+
+    const dados = await resposta.json();
+
+    console.log("Dados do ranking:", dados);
+
+    return dados;
+}
 
   /* ========================================================================
    * 5. RENDERIZAÇÃO (independe da origem dos dados)
@@ -613,7 +617,7 @@ async function mockPrevisaoLatencia(servidorId) {
             return ` ${c.dataset.label}: ${valor} ms - ${status.texto}`;
         }
     }
-}
+} 
         },
         scales: {
           x: { grid: { display: false }, ticks: TICKS_X },
@@ -897,6 +901,21 @@ try {
             'Não foi possível carregar a previsão de latência.'
         );
     }
+}
+
+try {
+
+    const ranking = await obterRankingPicosLatencia(servidorId);
+
+    if (requisicao !== ultimaRequisicao) return;
+
+    console.log("Ranking recebido:", ranking);
+
+    renderizarRanking(ranking);
+
+} catch (erro) {
+
+    console.error("Erro ao carregar ranking:", erro);
 }
 }
 

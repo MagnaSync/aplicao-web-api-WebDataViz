@@ -263,4 +263,41 @@ function previsaoLatencia(req, res) {
         });
 }
 
-module.exports = {recepcao, envio, utilizacaoBanda, alertasAtivosRede, historicoTrafego, previsaoLatencia};
+function rankingLatencia(req, res) {
+
+    const idEquipamento = Number(req.params.id_equipamento);
+
+    if (!Number.isSafeInteger(idEquipamento) || idEquipamento <= 0) {
+        return res.status(400).json("ID do equipamento inválido");
+    }
+
+    dashboardRedeModel.rankingLatencia(idEquipamento)
+        .then(linhas => {
+
+            const picos = linhas.map(linha => {
+
+                const inicio = new Date(
+                    linha.intervalo_60_min.replace(' ', 'T') + '-03:00'
+                );
+
+                const fim = new Date(
+                    inicio.getTime() + 3600000
+                );
+
+                return {
+                    inicio: inicio.toISOString(),
+                    fim: fim.toISOString(),
+                    latenciaMs: Number(linha.pico_latencia)
+                };
+            });
+
+            res.status(200).json({ picos });
+
+        })
+        .catch(erro => {
+            console.log(erro);
+            res.status(500).json(erro.sqlMessage || erro.message);
+        });
+}
+
+module.exports = {recepcao, envio, utilizacaoBanda, alertasAtivosRede, historicoTrafego, previsaoLatencia, rankingLatencia};

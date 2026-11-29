@@ -92,16 +92,39 @@ function previsaoLatencia(id_equipamento){
 }
 // adicionar cálculo da previsão! 
 
-function rankingLatencia(id_equipamento){
+function rankingLatencia(id_equipamento) {
     console.log("RANKING LATÊNCIA MODEL");
-        var instrucaoSql = `
-            SELECT 
+
+    var instrucaoSql = `
+        SELECT
             DATE_FORMAT(
-            DATE_ADD(data_hora, INTERVAL -MINUTE(data_hora) % 60 MINUTE), '%Y-%m-%d %H:%i') AS intervalo_60_min,
-            componente, metrica, unidade, ROUND(MAX(valor_captura)), DENSE_RANK() OVER (PARTITION BY metrica ORDER BY MAX(valor_captura) DESC) AS ranking FROM vw_historico_leituras WHERE componente = 'Rede - Latência' AND id_equipamento = ${id_equipamento} GROUP BY intervalo_60_min, componente, metrica, unidade ORDER BY metrica, ranking ASC LIMIT 8;
-        `;
-        console.log("Executando a instrução SQL: \n" + instrucaoSql);
-        return database.executar(instrucaoSql);
+                data_hora,
+                '%Y-%m-%d %H:00:00'
+            ) AS intervalo_60_min,
+
+            MAX(valor_captura) AS pico_latencia,
+
+            DENSE_RANK() OVER (
+                ORDER BY MAX(valor_captura) DESC
+            ) AS ranking
+
+        FROM vw_historico_leituras
+
+        WHERE componente = 'Rede - Latência'
+        AND id_equipamento = ${id_equipamento}
+        AND data_hora >= NOW() - INTERVAL 7 DAY
+        AND data_hora <= NOW()
+
+        GROUP BY intervalo_60_min
+
+        ORDER BY ranking ASC, intervalo_60_min DESC
+
+        LIMIT 5;
+    `;
+
+    console.log("Executando a instrução SQL: \n" + instrucaoSql);
+
+    return database.executar(instrucaoSql);
 }
 
 module.exports={
