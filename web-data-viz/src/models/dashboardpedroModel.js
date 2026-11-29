@@ -3,22 +3,20 @@ var database = require("../database/config");
 // Mesmos limites do agente Python (função classificar em python/dashboardpedro.py)
 var LIMITES_RAM = { atencao: 75, critico: 85, bloqueio: 90 };
 
-// Todos os ids que entram nos SQLs abaixo chegam já validados como inteiros
-// (controller e middleware), então a montagem por texto é segura aqui.
+// Os ids que entram nos SQLs abaixo chegam já validados como inteiros
+// (controller), então a montagem por texto é segura aqui.
 
-function listarServidores(hospitalId) {
+// Todas as máquinas cadastradas (com o nome do hospital para diferenciar)
+function listarServidores() {
     return database.executar(
         "SELECT e.id, " +
-        "COALESCE(NULLIF(e.nome, ''), CONCAT('Equipamento ', e.id, ' – ', e.mac_adress)) AS nome " +
-        "FROM equipamento e WHERE e.hospital_id = " + hospitalId + " ORDER BY e.id"
+        "CONCAT(COALESCE(NULLIF(e.nome, ''), CONCAT('Equipamento ', e.id, ' – ', e.mac_adress)), ' (', h.nome, ')') AS nome " +
+        "FROM equipamento e JOIN hospital h ON h.id = e.hospital_id ORDER BY e.id"
     );
 }
 
-function equipamentoDoHospital(equipamentoId, hospitalId) {
-    return database.executar(
-        "SELECT id FROM equipamento WHERE id = " + equipamentoId +
-        " AND hospital_id = " + hospitalId
-    );
+function equipamentoExiste(equipamentoId) {
+    return database.executar("SELECT id FROM equipamento WHERE id = " + equipamentoId);
 }
 
 // Última leitura de percentual de uso + quantos segundos faz que ela chegou
@@ -104,7 +102,7 @@ function alertas(equipamentoId) {
 module.exports = {
     LIMITES_RAM,
     listarServidores,
-    equipamentoDoHospital,
+    equipamentoExiste,
     ultimaLeitura,
     totalRamGb,
     historico,

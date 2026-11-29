@@ -8,10 +8,10 @@ function arredondar(valor, casas) {
 // ids da tabela categoria_alerta (iguais ao CATEGORIAS do python/dashboardpedro.py)
 var CATEGORIA_POR_ID = { 1: "atencao", 2: "critico", 3: "bloqueio" };
 
-// GET /dashboardpedro/servidores  -> máquinas do hospital do analista logado
+// GET /dashboardpedro/servidores  -> todas as máquinas cadastradas
 async function listarServidores(req, res) {
     try {
-        var servidores = await model.listarServidores(req.funcionario.hospitalId);
+        var servidores = await model.listarServidores();
         res.json(servidores);
     } catch (erro) {
         console.error("listarServidores:", erro);
@@ -27,10 +27,9 @@ async function dadosRam(req, res) {
     }
 
     try {
-        // o analista só enxerga máquinas do próprio hospital
-        var dono = await model.equipamentoDoHospital(equipamentoId, req.funcionario.hospitalId);
-        if (dono.length === 0) {
-            return res.status(404).json({ erro: "Servidor não encontrado para o seu hospital." });
+        var existe = await model.equipamentoExiste(equipamentoId);
+        if (existe.length === 0) {
+            return res.status(404).json({ erro: "Servidor não encontrado." });
         }
 
         var resultados = await Promise.all([
