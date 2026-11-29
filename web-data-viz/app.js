@@ -19,6 +19,7 @@ var indexRouter = require("./src/routes/index");
 var usuarioRouter = require("./src/routes/usuarios");
 var hospitalRouter = require("./src/routes/hospital");
 var cpuRouter = require("./src/routes/cpu");
+var discoRouter = require("./src/routes/disco");
 // var visaoGeralRouter = require("./scr/routes/visaoGeral")
 
 app.use(express.json());
@@ -31,6 +32,7 @@ app.use("/", indexRouter);
 app.use("/usuarios", usuarioRouter);
 app.use("/hospital", hospitalRouter);
 app.use("/cpu", cpuRouter);
+app.use("/disco", discoRouter);
 // app.use("/visaoGeral", visaoGeralRouter);
 
 app.listen(PORTA_APP, function () {

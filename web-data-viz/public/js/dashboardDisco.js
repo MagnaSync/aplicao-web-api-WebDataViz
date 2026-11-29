@@ -103,13 +103,17 @@ const COMPARATIVO_MOCK_SERVIDORES = [
   { hostname: "PACS-SRV-02", ocupacaoPct: 54.0, diasRestantes: 101.4 }
 ];
 
+let cacheServidoresDisco = {};
+let listaComparativoAtual = [];
+let servidorAtualSelecionado = null;
+
 // ==========================================================================
 // INICIALIZAÇÃO DA TELA
 // ==========================================================================
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   preencherPerfilUsuario();
   configurarControles();
-  carregarDashboardDisco(1);
+  await inicializarDadosReais();
 });
 
 function preencherPerfilUsuario() {
@@ -143,8 +147,7 @@ function configurarControles() {
   const seletorPeriodo = document.getElementById("periodo-consumo-selector");
   if (seletorPeriodo) {
     seletorPeriodo.addEventListener("change", () => {
-      const idServidor = seletorServidor ? Number(seletorServidor.value) : 1;
-      const dados = DADOS_MOCK_SERVIDORES[idServidor] || DADOS_MOCK_SERVIDORES[1];
+      const dados = servidorAtualSelecionado || DADOS_MOCK_SERVIDORES[1];
       renderizarGraficoConsumoDiario(dados);
     });
   }
@@ -159,16 +162,68 @@ function configurarControles() {
 }
 
 // ==========================================================================
-// ORQUESTRADOR DE DADOS (CONECTAR AQUI OS FETCHS DAS ROTAS FUTURAS)
+// ORQUESTRADOR DE DADOS (CONECTADO ÀS ROTAS /disco)
 // ==========================================================================
+async function inicializarDadosReais() {
+  try {
+    const resposta = await fetch("/disco/servidores");
+    if (resposta.status === 200) {
+      const servidores = await resposta.json();
+      if (Array.isArray(servidores) && servidores.length > 0) {
+        listaComparativoAtual = servidores.map((s) => ({
+          id: s.id,
+          hostname: s.hostname,
+          ocupacaoPct: s.ocupacaoAtualPct,
+          diasRestantes: s.diasRestantes
+        }));
+
+        const seletor = document.getElementById("unit-selector");
+        if (seletor) {
+          seletor.innerHTML = servidores
+            .map((s) => `<option value="${s.id}">${s.hostname}</option>`)
+            .join("");
+        }
+
+        servidores.forEach((s) => {
+          cacheServidoresDisco[s.id] = s;
+        });
+
+        await carregarDashboardDisco(servidores[0].id);
+        return;
+      }
+    }
+  } catch (erro) {
+    console.warn("API /disco/servidores indisponível ou sem registros. Usando fallback local:", erro);
+  }
+
+  // Fallback caso ainda não existam leituras de disco gravadas no MySQL
+  cacheServidoresDisco = DADOS_MOCK_SERVIDORES;
+  listaComparativoAtual = COMPARATIVO_MOCK_SERVIDORES;
+  await carregarDashboardDisco(1);
+}
+
 async function carregarDashboardDisco(idServidor) {
-  const dados = DADOS_MOCK_SERVIDORES[idServidor] || DADOS_MOCK_SERVIDORES[1];
-  const listaComparativo = COMPARATIVO_MOCK_SERVIDORES;
+  let dados = cacheServidoresDisco[idServidor];
+
+  try {
+    const resposta = await fetch(`/disco/servidor/${idServidor}`);
+    if (resposta.ok) {
+      dados = await resposta.json();
+      cacheServidoresDisco[idServidor] = dados;
+    }
+  } catch (erro) {
+    console.warn("Usando cache local para o servidor:", idServidor);
+  }
+
+  if (!dados) return;
+  servidorAtualSelecionado = dados;
 
   atualizarCabecalho(dados);
   atualizarKPIs(dados);
   atualizarModalRelatorio(dados);
-  renderizarListaRiscoServidores(listaComparativo);
+  renderizarListaRiscoServidores(
+    listaComparativoAtual.length > 0 ? listaComparativoAtual : COMPARATIVO_MOCK_SERVIDORES
+  );
   renderizarGraficoProjecao(dados);
   renderizarGraficoConsumoDiario(dados);
 }
@@ -563,6 +618,56 @@ function atualizarModalRelatorio(dados) {
     : `O ${dados.hostname} opera dentro da faixa segura de capacidade. Recomenda-se manter o acompanhamento periódico da tendência de crescimento DICOM.`;
 }
 
+async function exportarRelatorioPDF() {
+  const dados = servidorAtualSelecionado || DADOS_MOCK_SERVIDORES[1];
+  const ocupacaoPct = ((dados.utilizadoAtualGb / dados.capacidadeTotalGb) * 100)
+    .toFixed(1)
+    .replace(".", ",");
+  const livreGb = Math.round(dados.capacidadeTotalGb - dados.utilizadoAtualGb);
+  const limiteGb = Math.round((dados.capacidadeTotalGb * dados.limiteCriticoPct) / 100);
+  const margemGb = Math.max(0, limiteGb - dados.utilizadoAtualGb);
+  const urgente = dados.diasRestantes <= 30;
+
+  const payload = {
+    hospital: dados.hospital,
+    hostname: dados.hostname,
+    nomeExibicao: dados.nomeExibicao,
+    statusTexto: urgente ? "Atenção (< 30 dias até limite)" : "Operação Normal",
+    capacidadeTotalGb: dados.capacidadeTotalGb.toLocaleString("pt-BR"),
+    utilizadoAtualGb: dados.utilizadoAtualGb.toLocaleString("pt-BR"),
+    ocupacaoPct,
+    livreGb: livreGb.toLocaleString("pt-BR"),
+    limiteCriticoPct: dados.limiteCriticoPct,
+    limiteGb: limiteGb.toLocaleString("pt-BR"),
+    margemGb: margemGb.toLocaleString("pt-BR"),
+    taxaCrescimentoGbDia: dados.taxaCrescimentoGbDia.toFixed(1).replace(".", ","),
+    diasRestantes: dados.diasRestantes.toFixed(1).replace(".", ","),
+    dataEstimadaSaturacao: dados.dataEstimadaSaturacao,
+    recomendacao: urgente
+      ? `Priorizar a avaliação da capacidade de armazenamento do ${dados.hostname} e iniciar o planejamento de expansão da infraestrutura antes de ${dados.dataEstimadaSaturacao} para manter uma margem operacional segura.`
+      : `O ${dados.hostname} opera dentro da faixa segura de capacidade. Recomenda-se manter o acompanhamento periódico da tendência de crescimento DICOM.`
+  };
+
+  try {
+    const resp = await fetch("/disco/exportar-slack", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const resultado = await resp.json();
+
+    if (resp.ok) {
+      alert(resultado.mensagem || "Relatório processado com sucesso!");
+      fecharModalRelatorio();
+    } else {
+      alert(resultado.erro || "Não foi possível enviar o relatório.");
+    }
+  } catch (erro) {
+    console.error("Erro na requisição /disco/exportar-slack:", erro);
+    alert("Erro de comunicação com o servidor ao exportar o relatório.");
+  }
+}
+
 function abrirModalRelatorio() {
   document.getElementById("modal-relatorio").classList.add("ativo");
 }
@@ -571,189 +676,6 @@ function fecharModalRelatorio() {
   document.getElementById("modal-relatorio").classList.remove("ativo");
 }
 
-function exportarRelatorioPDF() {
-  const seletor = document.getElementById("unit-selector");
-  const idServidor = seletor ? Number(seletor.value) : 1;
-  const dados = DADOS_MOCK_SERVIDORES[idServidor] || DADOS_MOCK_SERVIDORES[1];
-
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-
-  const ocupacaoPct = ((dados.utilizadoAtualGb / dados.capacidadeTotalGb) * 100)
-    .toFixed(1)
-    .replace(".", ",");
-  const livreGb = dados.capacidadeTotalGb - dados.utilizadoAtualGb;
-  const limiteGb = Math.round((dados.capacidadeTotalGb * dados.limiteCriticoPct) / 100);
-  const margemGb = Math.max(0, limiteGb - dados.utilizadoAtualGb);
-  const urgente = dados.diasRestantes <= 30;
-  const statusTexto = urgente ? "Atenção (< 30 dias até limite)" : "Operação Normal";
-
-  // Cabeçalho institucional MagnaSync (#0B192C)
-  doc.setFillColor(11, 25, 44);
-  doc.rect(0, 0, 210, 32, "F");
-
-  // Ícone vetorial fiel da MagnaSync (Gantry RM + Pulso de Sinal)
-  doc.saveGraphicsState();
-  doc.setDrawColor(255, 255, 255);
-  doc.setLineWidth(0.55);
-  doc.setLineCap("round");
-  doc.setLineJoin("round");
-
-  doc.lines(
-    [
-      [0, -4.4],
-      [1.1, -0.3, 2.2, -1.7, 3.6, -1.7],
-      [1.4, 0, 2.5, 1.4, 3.6, 1.7],
-      [0, 4.4],
-      [-2.8, 0]
-    ],
-    19.2,
-    18.3,
-    [1, 1],
-    "S",
-    false
-  );
-  doc.line(19.2, 18.3, 22.0, 18.3);
-
-  const cx = 22.8;
-  const cy = 15.3;
-  const r = 1.9;
-  const passos = 24;
-  const angIni = (115 * Math.PI) / 180;
-  const angFim = (425 * Math.PI) / 180;
-
-  let prevX = cx + r * Math.cos(angIni);
-  let prevY = cy + r * Math.sin(angIni);
-  doc.line(22.0, 18.3, prevX, prevY);
-
-  for (let i = 1; i <= passos; i++) {
-    const t = angIni + ((angFim - angIni) * i) / passos;
-    const nx = cx + r * Math.cos(t);
-    const ny = cy + r * Math.sin(t);
-    doc.line(prevX, prevY, nx, ny);
-    prevX = nx;
-    prevY = ny;
-  }
-  doc.line(prevX, prevY, 23.6, 18.3);
-
-  doc.line(15.6, 15.6, 19.2, 15.6);
-  doc.line(16.4, 15.1, 16.4, 16.1);
-  doc.line(17.1, 15.35, 17.1, 15.85);
-  doc.line(17.8, 14.2, 17.8, 17.0);
-  doc.line(18.5, 15.2, 18.5, 16.0);
-
-  doc.line(26.4, 15.6, 30.0, 15.6);
-  doc.line(27.1, 15.2, 27.1, 16.0);
-  doc.line(27.8, 14.2, 27.8, 17.0);
-  doc.line(28.5, 15.35, 28.5, 15.85);
-  doc.line(29.2, 15.1, 29.2, 16.1);
-  doc.restoreGraphicsState();
-
-  // Título ao lado da logo
-  doc.setTextColor(255, 255, 255);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
-  doc.text("MAGNASYNC", 33, 14);
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.5);
-  doc.setTextColor(126, 168, 216);
-  doc.text("RELATÓRIO PREDITIVO DE CAPACIDADE E ARMAZENAMENTO DICOM", 33, 22);
-
-  // Metadados da emissão
-  doc.setTextColor(39, 62, 99);
-  doc.setFontSize(9.5);
-  doc.text(
-    `Emitido em: ${new Date().toLocaleDateString("pt-BR")} às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`,
-    16,
-    41
-  );
-
-  // Bloco de identificação do Servidor PACS
-  doc.setFillColor(242, 247, 252);
-  doc.setDrawColor(200, 214, 230);
-  doc.roundedRect(16, 46, 178, 22, 2, 2, "FD");
-
-  doc.setTextColor(11, 25, 44);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.text(`Unidade Hospitalar: ${dados.hospital}`, 21, 55);
-  doc.text(`Servidor Monitorado: ${dados.nomeExibicao}`, 21, 62);
-
-  // Tabela de Indicadores
-  let y = 80;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  doc.setTextColor(26, 74, 135);
-  doc.text("Indicadores de Capacidade e Projeção", 16, y);
-
-  y += 6;
-  doc.setDrawColor(26, 74, 135);
-  doc.setLineWidth(0.5);
-  doc.line(16, y, 194, y);
-
-  const linhas = [
-    ["Status Operacional", statusTexto],
-    ["Capacidade Total Instalada", `${dados.capacidadeTotalGb.toLocaleString("pt-BR")} GB`],
-    ["Volume Utilizado Atual", `${dados.utilizadoAtualGb.toLocaleString("pt-BR")} GB (${ocupacaoPct}%)`],
-    ["Espaço Livre Total", `${livreGb.toLocaleString("pt-BR")} GB`],
-    ["Limite Crítico Configurado", `${dados.limiteCriticoPct}% (${limiteGb.toLocaleString("pt-BR")} GB)`],
-    ["Margem até o Limite Crítico", `${margemGb.toLocaleString("pt-BR")} GB restantes`],
-    ["Taxa Média de Crescimento (7d)", `+${dados.taxaCrescimentoGbDia.toFixed(1).replace(".", ",")} GB/dia`],
-    ["Previsão de Atingimento do Limite", `Aproximadamente ${dados.diasRestantes.toFixed(1).replace(".", ",")} dias (${dados.dataEstimadaSaturacao})`]
-  ];
-
-  y += 8;
-  linhas.forEach(([chave, valor], index) => {
-    if (index % 2 === 0) {
-      doc.setFillColor(248, 250, 252);
-      doc.rect(16, y - 5, 178, 9, "F");
-    }
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.setTextColor(39, 62, 99);
-    doc.text(chave, 20, y);
-
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(11, 25, 44);
-    doc.text(valor, 110, y);
-
-    y += 9.5;
-  });
-
-  // Recomendação Gerencial
-  y += 6;
-  doc.setFillColor(235, 243, 252);
-  doc.setDrawColor(26, 74, 135);
-  doc.roundedRect(16, y, 178, 30, 2, 2, "FD");
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10.5);
-  doc.setTextColor(26, 74, 135);
-  doc.text("RECOMENDAÇÃO GERENCIAL", 21, y + 8);
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.5);
-  doc.setTextColor(11, 25, 44);
-  const textoRecomendacao = urgente
-    ? `Priorizar a avaliação da capacidade de armazenamento do ${dados.hostname} e iniciar o planejamento de expansão da infraestrutura antes de ${dados.dataEstimadaSaturacao} para manter uma margem operacional segura.`
-    : `O ${dados.hostname} opera dentro da faixa segura de capacidade. Recomenda-se manter o acompanhamento periódico da tendência de crescimento DICOM.`;
-
-  const linhasRec = doc.splitTextToSize(textoRecomendacao, 168);
-  doc.text(linhasRec, 21, y + 15);
-
-  // Rodapé
-  doc.setFontSize(8.5);
-  doc.setTextColor(138, 157, 191);
-  doc.text(
-    "Observação: projeções estimadas com base no histórico de consumo, pressupondo continuidade da tendência observada.",
-    16,
-    284
-  );
-
-  doc.save(`relatorio-capacidade-${dados.hostname.toLowerCase()}.pdf`);
-}
 
 // ==========================================================================
 // MODAL: ABRIR CHAMADO
@@ -801,8 +723,8 @@ function renderizarModalTodosServidores() {
   if (!container) return;
 
   // Monta a lista completa a partir dos servidores cadastrados, ordenada pelo menor prazo
-  const todosServidores = Object.entries(DADOS_MOCK_SERVIDORES)
-    .map(([id, srv]) => ({
+  const todosServidores = Object.entries(cacheServidoresDisco)
+  .map(([id, srv]) => ({
       id: Number(id),
       ...srv,
       ocupacaoPct: (srv.utilizadoAtualGb / srv.capacidadeTotalGb) * 100
