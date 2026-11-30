@@ -3,13 +3,23 @@ var database = require("../database/config");
 // Mesmos limites do agente Python (função classificar em python/dashboardpedro.py)
 var LIMITES_RAM = { atencao: 75, critico: 85, bloqueio: 90 };
 
+// No banco, o comando de cada leitura (percentual, total...) fica em parametro.metrica
+// (id do comando). Este trecho liga leitura -> parametro -> comandos.
+var JOIN_COMANDO =
+    "JOIN parametro pa ON pa.id = l.fkMetrica AND pa.fkEquipamento = l.fkEquipamento " +
+    "AND pa.fkComponente = l.fkComponente " +
+    "JOIN comandos cm ON cm.id = pa.metrica ";
+
 // Os ids que entram nos SQLs abaixo chegam já validados como inteiros
 // (controller), então a montagem por texto é segura aqui.
 
-// Todas as máquinas cadastradas (com o nome do hospital para diferenciar)
+// Todas as máquinas cadastradas (mesma consulta que você já usa, em uma linha só).
+// Se a máquina não tiver nome, mostra "Equipamento <id> – <mac>" para o select não ficar vazio.
 function listarServidores() {
     return database.executar(
-        "SELECT e.id, e.mac_adress, e.nome  AS nome FROM equipamento e JOIN hospital h ON h.id = e.hospital_id ORDER BY e.id;"
+        "SELECT e.id, e.mac_adress, " +
+        "COALESCE(NULLIF(e.nome, ''), CONCAT('Equipamento ', e.id, ' - ', e.mac_adress)) AS nome " +
+        "FROM equipamento e JOIN hospital h ON h.id = e.hospital_id ORDER BY e.id"
     );
 }
 
@@ -22,7 +32,7 @@ function ultimaLeitura(equipamentoId) {
     return database.executar(
         "SELECT l.valor, DATE_FORMAT(l.data_hora, '%H:%i:%s') AS hora, " +
         "TIMESTAMPDIFF(SECOND, l.data_hora, NOW()) AS segundos " +
-        "FROM leitura l JOIN comandos cm ON cm.id = l.fkComando " +
+        "FROM leitura l " + JOIN_COMANDO +
         "WHERE l.fkEquipamento = " + equipamentoId + " AND cm.comando = 'virtual_memory.percent' " +
         "ORDER BY l.data_hora DESC, l.id DESC LIMIT 1"
     );
@@ -32,7 +42,7 @@ function ultimaLeitura(equipamentoId) {
 // senão, o valor (arredondado) do componente cadastrado pelo Python.
 async function totalRamGb(equipamentoId) {
     var exata = await database.executar(
-        "SELECT l.valor FROM leitura l JOIN comandos cm ON cm.id = l.fkComando " +
+        "SELECT l.valor FROM leitura l " + JOIN_COMANDO +
         "WHERE l.fkEquipamento = " + equipamentoId + " AND cm.comando = 'virtual_memory.total' " +
         "ORDER BY l.data_hora DESC, l.id DESC LIMIT 1"
     );
@@ -53,7 +63,7 @@ function historico(equipamentoId) {
     return database.executar(
         "SELECT DATE_FORMAT(l.data_hora, '%Y-%m-%d %H:%i') AS minuto, " +
         "DATE_FORMAT(l.data_hora, '%H:%i') AS hora, ROUND(AVG(l.valor), 1) AS valor " +
-        "FROM leitura l JOIN comandos cm ON cm.id = l.fkComando " +
+        "FROM leitura l " + JOIN_COMANDO +
         "WHERE l.fkEquipamento = " + equipamentoId + " AND cm.comando = 'virtual_memory.percent' " +
         "AND l.data_hora >= NOW() - INTERVAL 60 MINUTE " +
         "GROUP BY minuto, hora ORDER BY minuto"
@@ -63,7 +73,7 @@ function historico(equipamentoId) {
 function pico(equipamentoId) {
     return database.executar(
         "SELECT l.valor, DATE_FORMAT(l.data_hora, '%H:%i') AS hora " +
-        "FROM leitura l JOIN comandos cm ON cm.id = l.fkComando " +
+        "FROM leitura l " + JOIN_COMANDO +
         "WHERE l.fkEquipamento = " + equipamentoId + " AND cm.comando = 'virtual_memory.percent' " +
         "AND l.data_hora >= NOW() - INTERVAL 60 MINUTE " +
         "ORDER BY l.valor DESC, l.data_hora DESC LIMIT 1"
