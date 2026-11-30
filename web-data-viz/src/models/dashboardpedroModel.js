@@ -9,7 +9,7 @@ var LIMITES_RAM = { atencao: 75, critico: 85, bloqueio: 90 };
 // Todas as máquinas cadastradas (com o nome do hospital para diferenciar)
 function listarServidores() {
     return database.executar(
-        "SELECT e.id, e.mac_adress, h.nome  AS nome FROM equipamento e JOIN hospital h ON h.id = e.hospital_id ORDER BY e.id;"
+        "SELECT e.id, e.mac_adress, e.nome  AS nome FROM equipamento e JOIN hospital h ON h.id = e.hospital_id ORDER BY e.id;"
     );
 }
 
