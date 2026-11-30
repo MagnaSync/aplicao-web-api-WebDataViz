@@ -253,12 +253,6 @@
    * @param {string} servidorId
    * @returns {Promise<object>}
    */
-  async function obterRankingPicosLatencia(servidorId) {
-    // const resposta = await fetch(`/rede/latencia/ranking/${servidorId}`);
-    // if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
-    // return await resposta.json();
-    return mockRankingPicosLatencia(servidorId);
-  }
 
   /* ========================================================================
    * 4. DADOS MOCKADOS  ◄◄◄ REMOVER ESTA SEÇÃO AO INTEGRAR A API
@@ -521,7 +515,6 @@ async function mockPrevisaoLatencia(servidorId) {
           x: { grid: { display: false }, ticks: TICKS_X },
           y: {
             beginAtZero: true,
-            suggestedMax: MOCK_CAPACIDADE_MBPS, // sobrescrito com capacidadeMbps da API
             grid: GRADE_Y,
             ticks: TICKS,
             title: { display: true, text: 'Mbps', color: '#8a9dbf', font: { size: 11 } }
