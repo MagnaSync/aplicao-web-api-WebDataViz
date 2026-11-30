@@ -35,7 +35,7 @@ CREATE TABLE cargo (
 CREATE TABLE funcionario (
     id INT PRIMARY KEY AUTO_INCREMENT,
     nome VARCHAR(100) NOT NULL,
-	senha VARCHAR(145) NOT NULL,
+	senha VARCHAR(145) NOT NULL default '1234',
     hospital_id INT NOT NULL,
     cargo_id INT NOT NULL,
     FOREIGN KEY (hospital_id) REFERENCES hospital(id),
@@ -238,18 +238,16 @@ INSERT INTO categoria_alerta (classificacao) VALUES
 ('Crítico'),
 ('Bloqueio');
 
--- Funcionários (colunas: nome, senha, hospital_id, cargo_id)
--- E-mail e telefone ficam na tabela contato
-INSERT INTO funcionario (nome, senha, hospital_id, cargo_id) VALUES
+-- Funcionários (colunas: nome, hospital_id, cargo_id)
+-- E-mail e telefone ficam na tabela contato; senha usa o valor padrão '1234'
+INSERT INTO funcionario (nome, hospital_id, cargo_id) VALUES
 (
     'Carlos Magno',
-    'sptech',
     (SELECT id FROM hospital WHERE nome = 'Hospital_MagnaSync'),
     (SELECT id FROM cargo WHERE funcao = 'Administração')
 ),
 (
     'Bianca Silva',
-    'sptech',
     (SELECT id FROM hospital WHERE nome = 'Hospital_das_Clinicas'),
     (SELECT id FROM cargo WHERE funcao = 'Gerente')
 );
