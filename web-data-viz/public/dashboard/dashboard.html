@@ -137,22 +137,22 @@
             <div class="kpi-card">
               <span>Disco livre</span>
               <div class="kpi-row">
-                <strong id="kpi-disco-livre">37%</strong>
+                <strong id="kpi-disco-livre">--</strong>
               </div>
             </div>
 
             <div class="kpi-card">
               <span>Último incidente foi em:</span>
               <div class="kpi-row">
-                <strong>02/04/2026</strong>
-                <span class="kpi-badge warn">CPU</span>
+                <strong id="kpi-ultimo-incidente">--</strong>
+                <span id="kpi-incidente-componente" class="kpi-badge normal">--</span>
               </div>
             </div>
 
             <div class="kpi-card">
               <span>Quantidade de alertas</span>
               <div class="kpi-row">
-                <strong id="live-timer">4</strong>
+                <strong id="live-timer">--</strong>
                 <span class="kpi-badge up">Semana</span>
               </div>
             </div>
@@ -160,8 +160,8 @@
             <div class="kpi-card">
               <span>Tempo médio de reparo</span>
               <div class="kpi-row">
-                <strong>5 min</strong>
-                <span class="kpi-badge normal">Excelente</span>
+                <strong>--</strong>
+                <span class="kpi-badge normal">Sem dados</span>
               </div>
             </div>
           </section>
@@ -171,13 +171,13 @@
             <article class="dash-card donut-card">
               <div class="card-title">
                 <h2>Alertas Enviados</h2>
-                <small>Por tipo &middot; últimos 7 dias</small>
+                <small>Total dos últimos 7 dias · distribuição indisponível</small>
               </div>
               <div class="donut-layout">
                 <div class="donut-wrapper">
                   <canvas id="chartAlertasDonut"></canvas>
                   <div class="donut-center">
-                    <strong id="donut-total">0</strong>
+                    <strong id="donut-total">--</strong>
                     <small>alertas</small>
                   </div>
                 </div>
@@ -188,7 +188,7 @@
             <article class="dash-card">
               <div class="card-title">
                 <h2>Performance do Servidor PACS</h2>
-                <small>Janela: últimos 60 minutos</small>
+                <small>Últimas 12 consultas</small>
               </div>
 
               <div class="telemetry-mini-kpis">
@@ -198,8 +198,8 @@
                     <span class="mini-kpi-title">Uso de CPU</span>
                   </div>
                   <div class="mini-kpi-body">
-                    <strong id="kpi-cpu-val">24%</strong>
-                    <span class="kpi-badge up" id="kpi-cpu-badge">Seguro</span>
+                    <strong id="kpi-cpu-val">--</strong>
+                    <span class="kpi-badge normal" id="kpi-cpu-badge">Sem dados</span>
                   </div>
                 </div>
 
@@ -209,8 +209,8 @@
                     <span class="mini-kpi-title">Memória RAM</span>
                   </div>
                   <div class="mini-kpi-body">
-                    <strong id="kpi-ram-val">64%</strong>
-                    <span class="kpi-badge up" id="kpi-ram-badge">Seguro</span>
+                    <strong id="kpi-ram-val">--</strong>
+                    <span class="kpi-badge normal" id="kpi-ram-badge">Sem dados</span>
                   </div>
                 </div>
 
@@ -220,8 +220,8 @@
                     <span class="mini-kpi-title">Disco</span>
                   </div>
                   <div class="mini-kpi-body">
-                    <strong id="kpi-disco-val">63%</strong>
-                    <span class="kpi-badge up" id="kpi-disco-badge">Seguro</span>
+                    <strong id="kpi-disco-val">--</strong>
+                    <span class="kpi-badge normal" id="kpi-disco-badge">Sem dados</span>
                   </div>
                 </div>
 
@@ -231,8 +231,8 @@
                     <span class="mini-kpi-title">Tráfego de Rede</span>
                   </div>
                   <div class="mini-kpi-body">
-                    <strong id="kpi-rede-val">450 MB/s</strong>
-                    <span class="kpi-badge up" id="kpi-rede-badge">Estável</span>
+                    <strong id="kpi-rede-val">--</strong>
+                    <span class="kpi-badge normal" id="kpi-rede-badge">Sem dados</span>
                   </div>
                 </div>
               </div>
@@ -249,31 +249,31 @@
               </div>
 
               <div class="gauge-wrapper">
-                <div class="gauge-score" id="gauge-score">98<small>%</small></div>
-                <span class="gauge-label" id="gauge-label">Limite Seguro</span>
+                <div class="gauge-score" id="gauge-score">--</div>
+                <span class="gauge-label" id="gauge-label">--</span>
               </div>
 
               <div class="health-status-list">
                 <div class="status-item">
                   <div class="status-item-left">
-                    <i class="status-dot emerald" id="health-disco-dot"></i>
+                    <i class="status-dot" id="health-disco-dot"></i>
                     <span>Armazenamento Disco</span>
                   </div>
-                  <span class="status-value" id="health-disco-status">Seguro (63% ocupado)</span>
+                  <span class="status-value" id="health-disco-status">--</span>
                 </div>
                 <div class="status-item">
                   <div class="status-item-left">
-                    <i class="status-dot emerald" id="health-rede-dot"></i>
+                    <i class="status-dot" id="health-rede-dot"></i>
                     <span>Tráfego de Rede do Servidor</span>
                   </div>
-                  <span class="status-value" id="health-rede-status">12 ms &middot; 0% perda (Estável)</span>
+                  <span class="status-value" id="health-rede-status">--</span>
                 </div>
                 <div class="status-item">
                   <div class="status-item-left">
-                    <i class="status-dot emerald" id="health-cpu-ram-dot"></i>
+                    <i class="status-dot" id="health-cpu-ram-dot"></i>
                     <span>Processamento &amp; Memória RAM</span>
                   </div>
-                  <span class="status-value" id="health-cpu-ram-status">CPU 24% &middot; RAM 64% (Seguro)</span>
+                  <span class="status-value" id="health-cpu-ram-status">--</span>
                 </div>
               </div>
             </article>
