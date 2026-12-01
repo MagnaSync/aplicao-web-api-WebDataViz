@@ -141,6 +141,24 @@ function tempoAcumuladoAlerta(req, res) {
         });
 }
 
+function gerarRelatorio(req, res){
+    var id_equipamento = req.params.id_equipamento;
+
+
+    cpuModel.gerarRelatorio(id_equipamento)
+        .then(
+            function (resultado){
+                res.json(resultado);
+            }
+        ).catch(
+            function(erro){
+                console.log(erro);
+                console.log("\nHouve um erro ao buscar os dados do CPU! Erro: ", erro.sqlMessage);
+                res.status(500).json(erro.sqlMessage);
+            }
+        );
+}
+
 
 module.exports = {
     historicoDados,
@@ -150,5 +168,6 @@ module.exports = {
     rankingCpu,
     histogramaCpu,
     alertasPorDia,
-    tempoAcumuladoAlerta
+    tempoAcumuladoAlerta,
+    gerarRelatorio
 }
