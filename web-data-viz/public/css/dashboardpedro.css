@@ -219,3 +219,40 @@ body.ram-page .dash-view[hidden] {
     display: none;
   }
 }
+
+/* ---------- Botão "Emitir relatório" e aviso ---------- */
+.btn-relatorio {
+  background-color: #1A4A87;
+  border-color: #1A4A87;
+  color: #ffffff;
+}
+
+.btn-relatorio:hover:not(:disabled) {
+  background-color: #143d73;
+}
+
+.btn-relatorio:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.toast-relatorio {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  max-width: 360px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  background-color: #ffffff;
+  border: 1px solid rgba(39, 62, 99, 0.2);
+  color: #273E63;
+  box-shadow: 0 8px 24px rgba(11, 25, 44, 0.18);
+  z-index: 50;
+}
+
+.toast-relatorio[hidden] { display: none; }
+.toast-relatorio.sucesso { background-color: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+.toast-relatorio.erro { background-color: #fef2f2; border-color: #fecaca; color: #991b1b; }
+.toast-relatorio a { color: inherit; font-weight: 700; text-decoration: underline; }

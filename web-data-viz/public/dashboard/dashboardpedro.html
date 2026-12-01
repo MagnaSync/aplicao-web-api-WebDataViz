@@ -15,6 +15,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="../js/dashboardpedro.js" defer></script>
+  <script src="../js/dashboardpedroRelatorio.js" defer></script>
 </head>
 <body class="ram-page">
   <div class="dashboard-app">
@@ -72,6 +73,7 @@
           <select class="select-unit" id="unit-selector" aria-label="Selecionar Servidor PACS">
             <option value="">Carregando servidores…</option>
           </select>
+          <button type="button" class="topbar-button btn-relatorio" id="btn-emitir-relatorio" title="Gera o PDF e envia ao canal do Slack">Emitir relatório</button>
           <a href="../index.html" class="topbar-button">Página Inicial</a>
         </div>
       </header>
