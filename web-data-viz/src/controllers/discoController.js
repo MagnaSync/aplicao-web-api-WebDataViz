@@ -1,5 +1,8 @@
 var discoModel = require("../models/discoModel");
 
+const { execFile } = require("child_process");
+const path = require("path");
+
 function calcularMetricasPreditivas(servidor, historico, leiturasRecentes = []) {
     const capacidadeTotalGb = Number(servidor.capacidadeTotalGb) || 1000;
     const limiteCriticoPct = Number(servidor.limiteCriticoPct) > 0 && Number(servidor.limiteCriticoPct) <= 100
@@ -156,78 +159,38 @@ async function obterDetalhesServidor(req, res) {
 }
 
 async function exportarRelatorioSlack(req, res) {
-    const {
-        hospital,
-        hostname,
-        nomeExibicao,
-        statusTexto,
-        capacidadeTotalGb,
-        utilizadoAtualGb,
-        ocupacaoPct,
-        livreGb,
-        limiteCriticoPct,
-        limiteGb,
-        margemGb,
-        taxaCrescimentoGbDia,
-        diasRestantes,
-        dataEstimadaSaturacao,
-        recomendacao
-    } = req.body;
+    const dadosRelatorio = req.body;
 
-    if (!hostname) {
+    if (!dadosRelatorio || !dadosRelatorio.hostname) {
         return res.status(400).json({ erro: "Dados do servidor ausentes para exportação." });
     }
 
-    const mensagemSlack = {
-        text:
-            `*MAGNASYNC — RELATÓRIO PREDITIVO DE CAPACIDADE PACS*\n` +
-            `*Hospital:* ${hospital || "Unidade Hospitalar"}\n` +
-            `*Servidor:* ${nomeExibicao || hostname}\n` +
-            `*Status Atual:* ${statusTexto} — ${ocupacaoPct}% ocupado (${utilizadoAtualGb} GB utilizados de ${capacidadeTotalGb} GB)\n` +
-            `*Espaço Disponível:* ${livreGb} GB\n` +
-            `*Limite Crítico Configurado:* ${limiteCriticoPct}% (${limiteGb} GB)\n` +
-            `*Margem até o Limite Crítico:* ${margemGb} GB\n` +
-            `*Tendência de Crescimento:* +${taxaCrescimentoGbDia} GB/dia (média dos últimos 7 dias)\n` +
-            `*Previsão de Atingimento do Limite Crítico:* ~${diasRestantes} dias (${dataEstimadaSaturacao})\n` +
-            `*Recomendação Gerencial:* ${recomendacao}`
-    };
+    const botToken = process.env.SLACK_BOT_TOKEN;
+    const channelId = process.env.SLACK_CHANNEL_ID;
 
-    const webhookUrl = process.env.SLACK_WEBHOOK_DISCO;
-
-    // Fallback seguro caso o Webhook ainda não tenha sido configurado no .env
-    if (!webhookUrl) {
-        console.log("\n[FALLBACK SLACK - SLACK_WEBHOOK_DISCO não configurado no .env]");
-        console.log(mensagemSlack.text);
-        return res.status(200).json({
-            enviadoSlack: false,
-            fallbackLog: true,
-            mensagem: "Relatório gerado e registrado no log do servidor (Webhook do Slack pendente no .env)."
+    if (!botToken || !channelId) {
+        return res.status(400).json({
+            erro: "SLACK_BOT_TOKEN ou SLACK_CHANNEL_ID não configurados no .env."
         });
     }
 
-    try {
-        const respostaSlack = await fetch(webhookUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(mensagemSlack)
-        });
+    const caminhoScript = path.join(__dirname, "..", "..", "scripts", "relatorio_slack.py");
+    const comandoPython = process.platform === "win32" ? "python" : "python3";
 
-        if (!respostaSlack.ok) {
-            const erroTexto = await respostaSlack.text();
-            throw new Error(`Falha na API do Slack (${respostaSlack.status}): ${erroTexto}`);
+    execFile(comandoPython, [caminhoScript, JSON.stringify(dadosRelatorio)], (erro, stdout, stderr) => {
+        if (erro) {
+            console.error("Erro ao gerar/enviar PDF via Python:", stderr || erro.message);
+            return res.status(502).json({
+                erro: "Falha ao gerar ou enviar o PDF para o Slack.",
+                detalhe: stderr || erro.message
+            });
         }
 
         return res.status(200).json({
             enviadoSlack: true,
-            mensagem: "Relatório enviado com sucesso para o canal gerencial no Slack!"
+            mensagem: "Relatório em PDF gerado e anexado com sucesso no canal #relatorios-dicom!"
         });
-    } catch (erro) {
-        console.error("Erro ao disparar Webhook do Slack:", erro);
-        return res.status(502).json({
-            erro: "Falha ao comunicar com o Webhook do Slack.",
-            detalhe: erro.message
-        });
-    }
+    });
 }
 
 module.exports = {
