@@ -78,6 +78,18 @@
             <div>
               <h1>Governança de Alertas e Incidentes PACS</h1>
             </div>
+            <div class="relatorio-actions">
+              <button type="button" class="btn-primary" id="btn-abrir-relatorio">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="16" y1="13" x2="8" y2="13" />
+                  <line x1="16" y1="17" x2="8" y2="17" />
+                </svg>
+                <span>Gerar Relatório</span>
+              </button>
+            </div>
           </div>
 
           <!-- ========== ROW 1: 4 KPIs ========== -->
@@ -186,6 +198,82 @@
         </div>
       </div>
     </main>
+  </div>
+
+  <!-- ===================== MODAL DE RELATÓRIO DE ALERTAS ===================== -->
+  <div id="modal-relatorio-alertas" class="alertas-modal-overlay" style="display: none;" role="dialog" aria-modal="true"
+    aria-labelledby="modal-relatorio-titulo">
+    <div class="alertas-modal-card">
+      <div class="alertas-modal-header">
+        <div>
+          <h2 id="modal-relatorio-titulo">Relatório de Gestão de Alertas PACS</h2>
+          <small id="modal-relatorio-meta">Carregando resumo...</small>
+        </div>
+        <button type="button" class="alertas-modal-close" id="btn-fechar-modal-relatorio" aria-label="Fechar modal">&times;</button>
+      </div>
+
+      <div class="alertas-modal-kpis">
+        <div class="alertas-modal-kpi">
+          <span>Criticidade (30d)</span>
+          <strong id="modal-rel-criticidade">—</strong>
+        </div>
+        <div class="alertas-modal-kpi">
+          <span>Componente Crítico</span>
+          <strong id="modal-rel-componente">—</strong>
+        </div>
+        <div class="alertas-modal-kpi">
+          <span>Reincidência</span>
+          <strong id="modal-rel-reincidencia">—</strong>
+        </div>
+        <div class="alertas-modal-kpi">
+          <span>Top Ofensor</span>
+          <strong id="modal-rel-ofensor">—</strong>
+        </div>
+      </div>
+
+      <h3 class="alertas-modal-section-title">Prévia dos Incidentes Pendentes</h3>
+
+      <div class="alertas-table-wrapper alertas-modal-table-wrapper">
+        <table class="alertas-table">
+          <thead>
+            <tr>
+              <th>Servidor</th>
+              <th>Componente</th>
+              <th>Valor</th>
+              <th>Gravidade</th>
+              <th>Tempo Aberto</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-modal-relatorio-incidentes">
+            <tr>
+              <td colspan="5" style="text-align:center; color:#8a9dbf; padding:20px;">Carregando prévia...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="relatorio-feedback" class="feedback-box" style="display: none;" role="status"></div>
+
+      <div class="alertas-modal-actions">
+        <button type="button" class="btn-secondary" id="btn-baixar-pdf">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Baixar PDF na Máquina</span>
+        </button>
+        <button type="button" class="btn-primary" id="btn-enviar-slack">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="22" y1="2" x2="11" y2="13" />
+            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+          </svg>
+          <span>Enviar para o Slack</span>
+        </button>
+      </div>
+    </div>
   </div>
 </body>
 </html>

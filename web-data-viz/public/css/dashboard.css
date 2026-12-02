@@ -1611,3 +1611,168 @@ h4 {
     grid-template-columns: 1fr;
   }
 }
+
+/* ----------------------------------------------------------------
+   Botão e Modal de Relatório de Gestão de Alertas (dashboardAndre)
+   ---------------------------------------------------------------- */
+.relatorio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.alertas-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(11, 25, 44, 0.55);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1000;
+}
+
+.alertas-modal-card {
+  background-color: #ffffff;
+  border-radius: 12px;
+  border: 1px solid rgba(39, 62, 99, 0.16);
+  box-shadow: 0 20px 50px rgba(11, 25, 44, 0.25);
+  width: 100%;
+  max-width: 900px;
+  max-height: 88vh;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: fadeInModal 0.18s ease-out;
+}
+
+.alertas-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(39, 62, 99, 0.12);
+}
+
+.alertas-modal-header h2 {
+  font-size: 18px;
+  color: #0B192C;
+  margin: 0;
+}
+
+.alertas-modal-header small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: #5B7396;
+}
+
+.alertas-modal-close {
+  border: 1px solid rgba(39, 62, 99, 0.2);
+  background: #F2F7FC;
+  color: #273E63;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.alertas-modal-close:hover {
+  background-color: #E2E8F0;
+  color: #0B192C;
+}
+
+.alertas-modal-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.alertas-modal-kpi {
+  background-color: #F8FAFC;
+  border: 1px solid rgba(39, 62, 99, 0.1);
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.alertas-modal-kpi span {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #5B7396;
+  text-transform: uppercase;
+}
+
+.alertas-modal-kpi strong {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 16px;
+  color: #0B192C;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alertas-modal-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #273E63;
+  margin: 0;
+}
+
+.alertas-modal-table-wrapper {
+  max-height: 240px;
+  border: 1px solid rgba(39, 62, 99, 0.1);
+  border-radius: 8px;
+}
+
+.alertas-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(39, 62, 99, 0.1);
+}
+
+.alertas-modal-actions .btn-secondary {
+  gap: 8px;
+}
+
+.alertas-modal-actions button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+#relatorio-feedback a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  margin-left: 6px;
+}
+
+@media (max-width: 800px) {
+  .alertas-modal-kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .alertas-modal-actions {
+    justify-content: stretch;
+  }
+
+  .alertas-modal-actions button {
+    flex: 1;
+  }
+}

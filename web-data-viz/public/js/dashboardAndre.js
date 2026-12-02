@@ -8,6 +8,16 @@ var BASE_URL = "/dashboardAndre"; // rota do backend no Express (dashboardAndreR
 var chartTurnos = null;
 var chartComponentes = null;
 
+var estadoDashboard = {
+    criticidade: null,
+    componenteCritico: null,
+    reincidencia: null,
+    topOfensor: null,
+    porTurno: [],
+    porComponente: [],
+    incidentes: []
+};
+
 function ehPerfilGerente(cargo) {
     return !!(cargo && cargo.trim().toLowerCase().includes("gerente"));
 }
@@ -50,6 +60,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (hospitalEl) hospitalEl.textContent = hospital;
 
     carregarTudo(cargo);
+    configurarModalRelatorio(cargo, nome, hospital);
 
     // Atualiza gráficos, KPIs e tabela de 20 em 20 segundos
     var INTERVALO_ATUALIZACAO_MS = 20000;
@@ -63,6 +74,14 @@ document.addEventListener("DOMContentLoaded", function () {
 // ----------------------------------------------------------------
 function headers(cargo) {
     return { "Content-Type": "application/json", "x-cargo-usuario": cargo };
+}
+
+function headersRelatorio(cargo, nome, hospital) {
+    return {
+        "x-cargo-usuario": cargo,
+        "x-nome-usuario": encodeURIComponent(nome || "Gerente"),
+        "x-hospital-nome": encodeURIComponent(hospital || "Unidade Hospitalar Monitorada")
+    };
 }
 
 function buscarDados(caminho, h) {
@@ -91,6 +110,7 @@ function carregarKPIs(h) {
     // KPI 1 – Criticidade
     buscarDados("/kpi/criticidade", h)
         .then(function (d) {
+            estadoDashboard.criticidade = d;
             var el    = document.getElementById("kpi-criticidade");
             var badge = document.getElementById("kpi-criticidade-badge");
             var meta  = document.getElementById("kpi-criticidade-meta");
@@ -116,6 +136,7 @@ function carregarKPIs(h) {
     // KPI 2 – Componente Mais Crítico (30 dias)
     buscarDados("/kpi/componenteCritico", h)
         .then(function (d) {
+            estadoDashboard.componenteCritico = d;
             var el    = document.getElementById("kpi-componente-critico");
             var badge = document.getElementById("kpi-componente-critico-badge");
             var meta  = document.getElementById("kpi-componente-critico-meta");
@@ -133,6 +154,7 @@ function carregarKPIs(h) {
     // KPI 3 – Taxa de Reincidência de Alertas (%)
     buscarDados("/kpi/reincidencia", h)
         .then(function (d) {
+            estadoDashboard.reincidencia = d;
             var el    = document.getElementById("kpi-reincidencia");
             var badge = document.getElementById("kpi-reincidencia-badge");
             var meta  = document.getElementById("kpi-reincidencia-meta");
@@ -152,6 +174,7 @@ function carregarKPIs(h) {
     // KPI 4 – Top Ofensor
     buscarDados("/kpi/topOfensor", h)
         .then(function (d) {
+            estadoDashboard.topOfensor = d;
             var el    = document.getElementById("kpi-ofensor");
             var badge = document.getElementById("kpi-ofensor-badge");
             var meta  = document.getElementById("kpi-ofensor-meta");
@@ -169,6 +192,7 @@ function carregarGraficos(h) {
     // ---- Gráfico 1: por Turno ----
     buscarDados("/graficos/porTurno", h)
         .then(function (dados) {
+            estadoDashboard.porTurno = dados || [];
             var turnos     = ["Manhã", "Tarde", "Noite"];
             var categorias = ["Atenção", "Crítico", "Bloqueio"];
             var cores = {
@@ -233,6 +257,7 @@ function carregarGraficos(h) {
     // ---- Gráfico 2: por Componente ----
     buscarDados("/graficos/porComponente", h)
         .then(function (dados) {
+            estadoDashboard.porComponente = dados || [];
             if (!dados || dados.length === 0) return;
 
             // Extrai dias e componentes únicos
@@ -295,6 +320,7 @@ function carregarGraficos(h) {
 function carregarTabela(h) {
     buscarDados("/incidentes", h)
         .then(function (dados) {
+            estadoDashboard.incidentes = dados || [];
             var tbody = document.getElementById("tabela-incidentes");
             if (!tbody) return;
 
@@ -337,4 +363,214 @@ function formatarTempo(minutos) {
     if (minutos < 60)   return minutos + " min";
     if (minutos < 1440) return Math.floor(minutos / 60) + " h " + (minutos % 60) + " min";
     return Math.floor(minutos / 1440) + " d " + Math.floor((minutos % 1440) / 60) + " h";
+}
+
+// ================================================================
+// MODAL DE RELATÓRIO (PDF LOCAL OU ENVIO PARA O SLACK)
+// ================================================================
+function mostrarFeedbackRelatorio(texto, tipo, linkUrl) {
+    var box = document.getElementById("relatorio-feedback");
+    if (!box) return;
+
+    box.className = "feedback-box " + (tipo || "success");
+    box.replaceChildren(document.createTextNode(texto));
+
+    if (linkUrl) {
+        var a = document.createElement("a");
+        a.href = linkUrl;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = "Abrir canal no Slack";
+        box.appendChild(a);
+    }
+
+    box.style.display = "flex";
+}
+
+function limparFeedbackRelatorio() {
+    var box = document.getElementById("relatorio-feedback");
+    if (!box) return;
+    box.style.display = "none";
+    box.textContent = "";
+}
+
+function preencherPreviaModal(nome, hospital) {
+    var metaEl = document.getElementById("modal-relatorio-meta");
+    if (metaEl) {
+        metaEl.textContent = hospital + " • Gerado em " + new Date().toLocaleString("pt-BR") + " • Por " + nome;
+    }
+
+    var critEl = document.getElementById("modal-rel-criticidade");
+    var compEl = document.getElementById("modal-rel-componente");
+    var reincEl = document.getElementById("modal-rel-reincidencia");
+    var ofenEl = document.getElementById("modal-rel-ofensor");
+
+    var crit = estadoDashboard.criticidade;
+    var comp = estadoDashboard.componenteCritico;
+    var reinc = estadoDashboard.reincidencia;
+    var ofen = estadoDashboard.topOfensor;
+
+    if (critEl) critEl.textContent = crit ? crit.indice + "%" : (document.getElementById("kpi-criticidade")?.textContent || "—");
+    if (compEl) compEl.textContent = comp ? (comp.componente || "—") : (document.getElementById("kpi-componente-critico")?.textContent || "—");
+    if (reincEl) reincEl.textContent = reinc ? reinc.taxa + "%" : (document.getElementById("kpi-reincidencia")?.textContent || "—");
+    if (ofenEl) ofenEl.textContent = ofen ? (ofen.servidor || "—") : (document.getElementById("kpi-ofensor")?.textContent || "—");
+
+    var tbody = document.getElementById("tbody-modal-relatorio-incidentes");
+    if (!tbody) return;
+
+    var lista = (estadoDashboard.incidentes || []).slice(0, 8);
+    if (lista.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#8a9dbf;padding:20px;">Nenhum incidente pendente no momento.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = lista.map(function (r) {
+        var gravCls = r.gravidade === "Bloqueio" ? "badge-bloqueio"
+            : r.gravidade === "Crítico"          ? "badge-critico"
+            : "badge-atencao";
+        var valor = r.valor !== null && r.valor !== undefined
+            ? r.valor + (r.unidade ? " " + r.unidade : "")
+            : "—";
+
+        return "<tr>" +
+            '<td class="td-servidor">' + (r.servidor || "—") + "</td>" +
+            "<td>" + (r.componente || "—") + "</td>" +
+            "<td>" + valor + "</td>" +
+            '<td><span class="inc-badge ' + gravCls + '">' + (r.gravidade || "—") + "</span></td>" +
+            "<td>" + formatarTempo(r.minutos_aberto) + "</td>" +
+            "</tr>";
+    }).join("");
+}
+
+function alternarBotoesRelatorio(desabilitado, textoPdf, textoSlack) {
+    var btnPdf = document.getElementById("btn-baixar-pdf");
+    var btnSlack = document.getElementById("btn-enviar-slack");
+    if (btnPdf) {
+        btnPdf.disabled = desabilitado;
+        var spanPdf = btnPdf.querySelector("span");
+        if (spanPdf && textoPdf) spanPdf.textContent = textoPdf;
+    }
+    if (btnSlack) {
+        btnSlack.disabled = desabilitado;
+        var spanSlack = btnSlack.querySelector("span");
+        if (spanSlack && textoSlack) spanSlack.textContent = textoSlack;
+    }
+}
+
+function baixarRelatorioPdf(cargo, nome, hospital) {
+    limparFeedbackRelatorio();
+    alternarBotoesRelatorio(true, "Gerando PDF...", null);
+
+    fetch(BASE_URL + "/relatorio/pdf", {
+        method: "GET",
+        headers: headersRelatorio(cargo, nome, hospital)
+    })
+        .then(function (resposta) {
+            if (!resposta.ok) {
+                return resposta.json().catch(function () { return {}; }).then(function (dados) {
+                    throw new Error(dados.erro || "Erro ao gerar o PDF (" + resposta.status + ").");
+                });
+            }
+            return resposta.blob();
+        })
+        .then(function (blob) {
+            var hoje = new Date();
+            var nomeArquivo = "relatorio-gestao-alertas-" +
+                hoje.getFullYear() + "-" +
+                String(hoje.getMonth() + 1).padStart(2, "0") + "-" +
+                String(hoje.getDate()).padStart(2, "0") + ".pdf";
+
+            var url = window.URL.createObjectURL(blob);
+            var link = document.createElement("a");
+            link.href = url;
+            link.download = nomeArquivo;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+
+            mostrarFeedbackRelatorio("Relatório PDF baixado com sucesso!", "success");
+        })
+        .catch(function (erro) {
+            console.error("Erro ao baixar PDF:", erro);
+            mostrarFeedbackRelatorio(erro.message || "Não foi possível baixar o relatório PDF.", "error");
+        })
+        .finally(function () {
+            alternarBotoesRelatorio(false, "Baixar PDF na Máquina", "Enviar para o Slack");
+        });
+}
+
+function enviarRelatorioSlack(cargo, nome, hospital) {
+    limparFeedbackRelatorio();
+    alternarBotoesRelatorio(true, null, "Enviando ao Slack...");
+
+    fetch(BASE_URL + "/relatorio/slack", {
+        method: "POST",
+        headers: headersRelatorio(cargo, nome, hospital)
+    })
+        .then(function (resposta) {
+            return resposta.json().catch(function () { return {}; }).then(function (dados) {
+                if (!resposta.ok) {
+                    throw new Error(dados.erro || "Erro ao enviar para o Slack (" + resposta.status + ").");
+                }
+                return dados;
+            });
+        })
+        .then(function (dados) {
+            mostrarFeedbackRelatorio(
+                dados.mensagem || "Relatório enviado com sucesso para o Slack!",
+                "success",
+                dados.canal_url
+            );
+        })
+        .catch(function (erro) {
+            console.error("Erro ao enviar relatório ao Slack:", erro);
+            mostrarFeedbackRelatorio(erro.message || "Não foi possível enviar o relatório para o Slack.", "error");
+        })
+        .finally(function () {
+            alternarBotoesRelatorio(false, "Baixar PDF na Máquina", "Enviar para o Slack");
+        });
+}
+
+function configurarModalRelatorio(cargo, nome, hospital) {
+    var btnAbrir = document.getElementById("btn-abrir-relatorio");
+    var modal = document.getElementById("modal-relatorio-alertas");
+    var btnFechar = document.getElementById("btn-fechar-modal-relatorio");
+    var btnBaixar = document.getElementById("btn-baixar-pdf");
+    var btnSlack = document.getElementById("btn-enviar-slack");
+
+    if (!btnAbrir || !modal) return;
+
+    function abrirModal() {
+        limparFeedbackRelatorio();
+        preencherPreviaModal(nome, hospital);
+        modal.style.display = "flex";
+    }
+
+    function fecharModal() {
+        modal.style.display = "none";
+    }
+
+    btnAbrir.addEventListener("click", abrirModal);
+    if (btnFechar) btnFechar.addEventListener("click", fecharModal);
+
+    modal.addEventListener("click", function (e) {
+        if (e.target === modal) fecharModal();
+    });
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && modal.style.display === "flex") fecharModal();
+    });
+
+    if (btnBaixar) {
+        btnBaixar.addEventListener("click", function () {
+            baixarRelatorioPdf(cargo, nome, hospital);
+        });
+    }
+
+    if (btnSlack) {
+        btnSlack.addEventListener("click", function () {
+            enviarRelatorioSlack(cargo, nome, hospital);
+        });
+    }
 }

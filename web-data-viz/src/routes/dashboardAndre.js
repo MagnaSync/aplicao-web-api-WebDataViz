@@ -34,4 +34,13 @@ router.get("/incidentes", function (req, res) {
     dashboardAndreController.filaIncidentes(req, res);
 });
 
+// Relatório consolidado em PDF (download ou envio ao Slack)
+router.get("/relatorio/pdf", function (req, res) {
+    dashboardAndreController.baixarRelatorioPdf(req, res);
+});
+
+router.post("/relatorio/slack", function (req, res) {
+    dashboardAndreController.enviarRelatorioSlack(req, res);
+});
+
 module.exports = router;
