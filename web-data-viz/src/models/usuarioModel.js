@@ -11,8 +11,8 @@ function normalizarCargo(cargo) {
 
 // Decide para qual página o usuário vai depois do login, de acordo com o cargo.
 function definirDestino(cargo) {
-
     var cargoNormalizado = normalizarCargo(cargo);
+
     if (cargoNormalizado == "analista") {
         return "/dashboard/dashboardCpu.html";
     } else if (cargoNormalizado == "gestor" || cargoNormalizado == "gerente") {
@@ -20,7 +20,7 @@ function definirDestino(cargo) {
     } else if (cargoNormalizado == "administrador" || cargoNormalizado == "administracao") {
         return "/dashboard/dashboardSistema.html";
     } else {
-
+        // qualquer outro cargo continua indo para a dashboard geral
         return "/dashboard/dashboard.html";
     }
 }
