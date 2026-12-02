@@ -577,11 +577,41 @@ function preencherUsuarioSidebar() {
   }
 }
 
+/** Registra a solicitação no MySQL; o Python gera o PDF posteriormente. */
+async function gerarRelatorio(id_equipamento) {
+  const botao = document.getElementById('btnGerarRelatorio');
+  const id = Number(id_equipamento);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    alert('Selecione um equipamento válido.');
+    return;
+  }
+  botao.disabled = true;
+  botao.textContent = 'Solicitando...';
+  try {
+    const resposta = await fetch(`/cpu/gerarRelatorio/${id}`, {
+      method: 'POST'
+    });
+    const dados = await resposta.json();
+    if (!resposta.ok) throw new Error(dados.erro || 'Erro ao solicitar relatório.');
+    alert(`Relatório do PACS ${id} solicitado! O Python verificará a fila e enviará o PDF ao Slack. Poderá demorar até 5 minutos!`);
+  } catch (erro) {
+    console.error('Erro ao solicitar relatório:', erro);
+    alert('Não foi possível solicitar o relatório.');
+  } finally {
+    botao.disabled = false;
+    botao.textContent = 'Gerar relatório';
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   preencherUsuarioSidebar();
 
   const seletor = document.getElementById('unit-selector');
   const titulo = document.getElementById('servidor-nome');
+
+  document.getElementById('btnGerarRelatorio').addEventListener('click', () => {
+    gerarRelatorio(seletor.value);
+  });
 
   // Trocar o servidor atualiza o cabeçalho e recarrega todos os widgets
   seletor.addEventListener('change', () => {

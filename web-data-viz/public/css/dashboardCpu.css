@@ -112,3 +112,17 @@
   .cpu-grid { grid-template-columns: 1fr; }
   .cpu-col > .dash-card { flex: none !important; min-height: 280px; }
 }
+
+/* Botão de solicitação de relatório */
+.btn-relatorio {
+  background: #1A4A87;
+  color: #fff;
+  border: 1px solid #1A4A87;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn-relatorio:hover { background: #273E63; color: #fff; }
+.btn-relatorio:disabled { opacity: .6; cursor: wait; }
