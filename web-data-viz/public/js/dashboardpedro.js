@@ -43,10 +43,17 @@ function obterSessao() {
 
 function preencherSidebar(sessao) {
   const nome = sessao.nome || 'Usuário';
+  const cargo = sessao.cargo || '';
   const iniciais = nome.split(' ').filter(Boolean).slice(0, 2).map((s) => s[0].toUpperCase()).join('');
   document.getElementById('sidebar-user-avatar').textContent = iniciais;
   document.getElementById('sidebar-user-name').textContent = nome;
-  document.getElementById('sidebar-user-role').textContent = sessao.cargo || '';
+  document.getElementById('sidebar-user-role').textContent = cargo;
+
+  const linkAlertas = document.getElementById('nav-link-alertas');
+  if (linkAlertas) {
+    const ehGerente = cargo && cargo.trim().toLowerCase().includes('gerente');
+    linkAlertas.style.display = ehGerente ? 'flex' : 'none';
+  }
 }
 
 /* --------------------------------------------------------------------------

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MagnaSync – Gestão de Alertas PACS</title>
+  <link rel="icon" type="image/png" href="../assets/imgs/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="../js/dashboardAndre.js" defer></script>
+</head>
+<body>
+  <div class="dashboard-app">
+
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="dash-sidebar">
+      <a href="../index.html" class="sidebar-logo" title="Voltar para a página inicial">
+        <img src="../assets/imgs/logo.png" alt="Logo MagnaSync" class="logo-img" />
+        <span>Magna<span>Sync</span></span>
+      </a>
+
+      <nav class="sidebar-nav" aria-label="Navegação do Dashboard">
+        <a href="dashboard.html" class="nav-link">Visão Geral</a>
+        <a href="dashboardCpu.html" class="nav-link">Visão CPU</a>
+        <a href="dashboardpedro.html" class="nav-link">Memória RAM</a>
+        <a href="dashboard-rede.html" class="nav-link">Visão Rede</a>
+        <a href="dashboard.html#relatorio" class="nav-link">Relatório</a>
+        <a href="dashboard.html#suporte" class="nav-link">Suporte</a>
+        <a href="dashboard.html#cadastro" class="nav-link">Cadastro</a>
+        <a href="dashboardAndre.html" class="nav-link active">Gestão de Alertas</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="../index.html" class="button-exit" onclick="sessionStorage.clear()" title="Encerrar sessão">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+          <span>Sair</span>
+        </a>
+        <div class="user-profile">
+          <div class="user-avatar" id="sidebar-user-avatar"></div>
+          <div class="user-info">
+            <span class="user-name" id="sidebar-user-name"></span>
+            <span class="user-role" id="sidebar-user-role"></span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===================== CONTEÚDO PRINCIPAL ===================== -->
+    <main class="dash-main">
+
+      <!-- BARRA SUPERIOR -->
+      <header class="dash-topbar">
+        <div class="unit-badge">
+          <div>
+            <small>Unidade Hospitalar Monitorada</small>
+            <div><strong id="topbar-hospital-nome">Carregando...</strong></div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <a href="../index.html" class="topbar-button">Página Inicial</a>
+        </div>
+      </header>
+
+      <!-- ===================== CORPO ===================== -->
+      <div class="dash-content">
+        <div class="dash-view" id="view-alertas">
+
+          <!-- Cabeçalho -->
+          <div class="content-header">
+            <div>
+              <h1>Governança de Alertas e Incidentes PACS</h1>
+            </div>
+          </div>
+
+          <!-- ========== ROW 1: 4 KPIs ========== -->
+          <section class="kpi-grid">
+
+            <!-- KPI 1: Índice de Criticidade -->
+            <div class="kpi-card">
+              <span>Índice de Criticidade (%)</span>
+              <div class="kpi-row">
+                <strong id="kpi-criticidade">—</strong>
+                <span class="kpi-badge" id="kpi-criticidade-badge">—</span>
+              </div>
+              <span class="kpi-meta" id="kpi-criticidade-meta"></span>
+            </div>
+
+            <!-- KPI 2: Componente Mais Crítico -->
+            <div class="kpi-card">
+              <span>Componente Mais Crítico (30d)</span>
+              <div class="kpi-row">
+                <strong id="kpi-componente-critico">—</strong>
+                <span class="kpi-badge" id="kpi-componente-critico-badge">—</span>
+              </div>
+              <span class="kpi-meta" id="kpi-componente-critico-meta"></span>
+            </div>
+
+            <!-- KPI 3: Taxa de Reincidência -->
+            <div class="kpi-card">
+              <span>Taxa de Reincidência (%)</span>
+              <div class="kpi-row">
+                <strong id="kpi-reincidencia">—</strong>
+                <span class="kpi-badge" id="kpi-reincidencia-badge">—</span>
+              </div>
+              <span class="kpi-meta" id="kpi-reincidencia-meta"></span>
+            </div>
+
+            <!-- KPI 4: Servidor Top Ofensor -->
+            <div class="kpi-card">
+              <span>Servidor Top Ofensor (30 dias)</span>
+              <div class="kpi-row">
+                <strong id="kpi-ofensor">—</strong>
+                <span class="kpi-badge normal" id="kpi-ofensor-badge">—</span>
+              </div>
+              <span class="kpi-meta" id="kpi-ofensor-meta"></span>
+            </div>
+
+          </section>
+
+          <!-- ========== ROW 2: GRÁFICOS ========== -->
+          <section class="alertas-charts-grid">
+
+            <!-- GRÁFICO 1: Alertas por Turno Hospitalar -->
+            <article class="dash-card">
+              <div class="card-title">
+                <h2>Alertas por Turno Hospitalar</h2>
+                <small>Volume por período · últimos 7 dias</small>
+              </div>
+              <div class="chart-wrapper">
+                <canvas id="chartTurnos"></canvas>
+              </div>
+            </article>
+
+            <!-- GRÁFICO 2: Alertas por Componente (Linhas) -->
+            <article class="dash-card">
+              <div class="card-title">
+                <h2>Alertas por Componente Monitorado</h2>
+                <small>Memória · Disco · Rede · Processamento · últimos 7 dias</small>
+              </div>
+              <div class="chart-wrapper">
+                <canvas id="chartComponentes"></canvas>
+              </div>
+            </article>
+
+          </section>
+
+          <!-- ========== ROW 3: TABELA ========== -->
+          <section class="alertas-bottom-grid">
+
+            <!-- TABELA DE INCIDENTES RECENTES -->
+            <article class="dash-card">
+              <div class="card-title">
+                <h2>Fila de Incidentes Recentes</h2>
+                <small>Alertas pendentes mais recentes</small>
+              </div>
+              <div class="alertas-table-wrapper">
+                <table class="alertas-table">
+                  <thead>
+                    <tr>
+                      <th>Servidor</th>
+                      <th>Componente</th>
+                      <th>Valor</th>
+                      <th>Gravidade</th>
+                      <th>Tempo Aberto</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabela-incidentes">
+                    <tr>
+                      <td colspan="5" style="text-align:center; color:#8a9dbf; padding:24px;">Carregando incidentes...</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+          </section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

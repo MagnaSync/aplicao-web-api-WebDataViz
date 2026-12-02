@@ -320,18 +320,25 @@ h4 {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  padding: 14px 24px;
+  padding: 10px 20px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .dash-view {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   flex: 1;
   min-height: 0;
+  overflow: hidden;
+  padding-right: 2px;
+}
+
+#view-cadastro,
+#view-relatorio,
+#view-suporte {
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -406,19 +413,19 @@ h4 {
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
+  gap: 10px;
   flex-shrink: 0;
 }
 
 .kpi-card {
-  padding: 10px 16px;
+  padding: 8px 14px;
   background-color: #ffffff;
   border: 1px solid rgba(39, 62, 99, 0.12);
   border-radius: 8px;
   box-shadow: 0 2px 6px rgba(11, 25, 44, 0.04);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .kpi-card span {
@@ -1381,4 +1388,226 @@ h4 {
 
 .btn-chamado-sim:hover {
   background-color: #143d73;
+}
+
+/* ==========================================================================
+   Módulo: Dashboard de Gestão de Alertas (dashboardAndre)
+   ========================================================================== */
+
+/* --- KPIs da tela de Alertas (fontes levemente menores) --- */
+#view-alertas .kpi-card > span:first-child {
+  font-size: 11px;
+}
+
+#view-alertas .kpi-card strong {
+  font-size: 20px;
+}
+
+#view-alertas #kpi-ofensor,
+#view-alertas #kpi-componente-critico {
+  font-size: 15px;
+}
+
+#view-alertas .kpi-card .kpi-badge {
+  font-size: 10px;
+  padding: 2px 8px;
+}
+
+#view-alertas .kpi-card .kpi-meta {
+  font-size: 10.5px;
+}
+
+/* --- Grade de gráficos (2 colunas iguais) --- */
+.alertas-charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* --- Grade inferior: tabela --- */
+.alertas-bottom-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+.alertas-charts-grid .dash-card,
+.alertas-bottom-grid .dash-card {
+  padding: 10px 14px;
+  gap: 6px;
+  min-height: 0;
+}
+
+.alertas-charts-grid .card-title h2,
+.alertas-bottom-grid .card-title h2 {
+  font-size: 14px;
+}
+
+.alertas-charts-grid .chart-wrapper {
+  min-height: 60px;
+  margin-top: 2px;
+}
+
+/* --- Insight de texto abaixo do gráfico de turnos --- */
+.alertas-insight {
+  font-size: 11px;
+  color: #d97706;
+  font-weight: 600;
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  padding: 4px 10px;
+  margin-top: 2px;
+  display: none;
+}
+.alertas-insight:not(:empty) {
+  display: block;
+}
+
+/* --- Nav badge (contador de chamados estagnados) --- */
+.nav-badge {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  background-color: #ef4444;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 99px;
+  margin-left: auto;
+}
+
+/* ----------------------------------------------------------------
+   Tabela de Incidentes
+   ---------------------------------------------------------------- */
+.alertas-table-wrapper {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.alertas-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.alertas-table thead th {
+  position: sticky;
+  top: 0;
+  background-color: #F2F7FC;
+  padding: 6px 10px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  color: #273E63;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid rgba(39,62,99,0.12);
+  white-space: nowrap;
+  z-index: 1;
+}
+
+.alertas-table tbody tr {
+  border-bottom: 1px solid rgba(39,62,99,0.07);
+  transition: background-color 0.15s;
+}
+
+.alertas-table tbody tr:hover {
+  background-color: #F8FAFC;
+}
+
+.alertas-table tbody td {
+  padding: 6px 10px;
+  color: #273E63;
+  vertical-align: middle;
+}
+
+.td-servidor {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0B192C !important;
+  word-break: break-all;
+}
+
+/* Badges de gravidade */
+.inc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge-bloqueio {
+  background-color: #fee2e2;
+  color: #7f1d1d;
+}
+
+.badge-critico {
+  background-color: #fef2f2;
+  color: #dc2626;
+}
+
+.badge-atencao {
+  background-color: #fffbeb;
+  color: #d97706;
+}
+
+/* Status do chamado */
+.inc-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status-fin {
+  background-color: #ecfdf5;
+  color: #059669;
+}
+
+.status-and {
+  background-color: rgba(26,74,135,0.1);
+  color: #1A4A87;
+}
+
+.status-ab {
+  background-color: #fffbeb;
+  color: #d97706;
+}
+
+.status-sem {
+  background-color: #F2F7FC;
+  color: #8a9dbf;
+}
+
+/* --- Responsividade --- */
+@media (max-width: 1200px) {
+  .alertas-charts-grid {
+    grid-template-columns: 1fr;
+  }
+  .alertas-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 800px) {
+  .alertas-charts-grid,
+  .alertas-bottom-grid {
+    grid-template-columns: 1fr;
+  }
 }
