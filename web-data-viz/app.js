@@ -22,6 +22,7 @@ var dashboardpedroRouter = require("./src/routes/dashboardpedro");
 var cpuRouter = require("./src/routes/cpu");
 var visaoGeralRouter = require("./src/routes/visaoGeral")
 var dashboardRedeRouter = require("./src/routes/dashboardRede");
+var discoRouter = require("./src/routes/disco");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -36,6 +37,7 @@ app.use("/dashboardpedro", dashboardpedroRouter);
 app.use("/cpu", cpuRouter);
 app.use("/visaoGeral", visaoGeralRouter);
 app.use("/dashboardRede", dashboardRedeRouter); 
+app.use("/disco", discoRouter);
 
 app.listen(PORTA_APP, function () {
     console.log(`
