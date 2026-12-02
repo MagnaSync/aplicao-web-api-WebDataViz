@@ -2,18 +2,16 @@
 // SEÇÃO 1 — VARIÁVEIS GLOBAIS E FUNÇÕES AUXILIARES
 // ============================================================================
 var escopoAtual = "todos";
-var kpisGlobais = null;
-var rankingGlobal = [];
-var timelineGlobal = [];
-var situacaoGlobal = null;
+var escopoNomeAtual = "Todos os Hospitais – Visão Global";
 var dadosCarteira = [];
 var historicoIncidentes = [];
 var hospitalModalId = null;
 var ultimoSeletorHospitais = "";
 
+var chamadosDiariosChart = null;
+var evolucaoMttrChart = null;
 var rankingChart = null;
-var timelineChart = null;
-var roscaChart = null;
+var mttrSeveridadeChart = null;
 
 function definirTexto(id, texto) {
     var el = document.getElementById(id);
@@ -46,6 +44,10 @@ function atualizarPerfilSidebar() {
     definirTexto("sidebar-user-avatar", iniciais.toUpperCase());
 }
 
+function montarQueryEscopo() {
+    return escopoAtual === "todos" ? "" : `?hospitalId=${encodeURIComponent(escopoAtual)}`;
+}
+
 // ============================================================================
 // SEÇÃO 2 — NAVEGAÇÃO ENTRE TELAS E SELETOR DE HOSPITAL
 // ============================================================================
@@ -53,22 +55,21 @@ function trocarTela(alvo) {
     var telas = ["overview", "relatorio", "cadastrarHospital"];
     if (telas.indexOf(alvo) === -1) alvo = "overview";
 
-    // Mostra apenas a tela selecionada e esconde as outras duas
     for (var i = 0; i < telas.length; i++) {
         var viewEl = document.getElementById(`view-${telas[i]}`);
         if (viewEl) viewEl.style.display = telas[i] === alvo ? "flex" : "none";
     }
 
     var links = document.querySelectorAll(".sidebar-nav .nav-link");
-    // Destaca no menu lateral o link da tela atual
     for (var j = 0; j < links.length; j++) {
         links[j].classList.toggle("active", links[j].getAttribute("href") === `#${alvo}`);
     }
 
     if (alvo === "overview") {
+        if (chamadosDiariosChart) chamadosDiariosChart.resize();
+        if (evolucaoMttrChart) evolucaoMttrChart.resize();
         if (rankingChart) rankingChart.resize();
-        if (timelineChart) timelineChart.resize();
-        if (roscaChart) roscaChart.resize();
+        if (mttrSeveridadeChart) mttrSeveridadeChart.resize();
     }
 }
 
@@ -76,34 +77,37 @@ function atualizarSeletorHospitais() {
     var seletor = document.getElementById("hospital-selector");
     if (!seletor) return;
 
-    var nomes = [];
-    // Pega o nome de cada hospital para colocar no filtro do topo
-    for (var i = 0; i < dadosCarteira.length; i++) {
-        nomes.push(dadosCarteira[i].nome_cliente);
-    }
-    nomes.sort();
+    var listaOrdenada = dadosCarteira
+        .slice()
+        .sort(function (a, b) {
+            return String(a.nome_cliente || "").localeCompare(String(b.nome_cliente || ""), "pt-BR");
+        });
 
-    var assinatura = nomes.join("|");
+    var assinatura = listaOrdenada.map(function (h) { return `${h.hospital_id}:${h.nome_cliente}`; }).join("|");
     if (assinatura === ultimoSeletorHospitais) return;
     ultimoSeletorHospitais = assinatura;
 
     var html = '<option value="todos">Todos os Hospitais – Visão Global</option>';
-    // Monta as opções <option> do select com cada hospital
-    for (var j = 0; j < nomes.length; j++) {
-        html += `<option value="${nomes[j]}">${nomes[j]}</option>`;
+    for (var i = 0; i < listaOrdenada.length; i++) {
+        html += `<option value="${listaOrdenada[i].hospital_id}">${listaOrdenada[i].nome_cliente}</option>`;
     }
     seletor.innerHTML = html;
 
-    if (nomes.indexOf(escopoAtual) === -1) escopoAtual = "todos";
+    var existe = listaOrdenada.some(function (h) { return String(h.hospital_id) === String(escopoAtual); });
+    if (!existe) escopoAtual = "todos";
     seletor.value = escopoAtual;
 }
 
 function aplicarFiltroHospital() {
     var seletor = document.getElementById("hospital-selector");
     escopoAtual = seletor ? seletor.value : "todos";
-    definirTexto("topbar-escopo-titulo", escopoAtual === "todos" ? "Todos os Hospitais – Visão Global" : escopoAtual);
+    escopoNomeAtual = seletor && seletor.selectedIndex >= 0
+        ? seletor.options[seletor.selectedIndex].text
+        : "Todos os Hospitais – Visão Global";
 
-    atualizarTelaOverview();
+    definirTexto("topbar-escopo-titulo", escopoAtual === "todos" ? "Todos os Hospitais – Visão Global" : escopoNomeAtual);
+
+    carregarIndicadoresOverview();
     exibirTabelaCarteira();
 }
 
@@ -121,38 +125,29 @@ function buscarDados(rota, aoReceber) {
 }
 
 function buscarKpis() {
-    buscarDados("/dashboardDaniel/kpis", function (dados) {
-        kpisGlobais = dados;
-        atualizarTelaOverview();
-    });
+    buscarDados(`/dashboardDaniel/kpis${montarQueryEscopo()}`, exibirKpis);
+}
+
+function buscarChamadosDiarios() {
+    buscarDados(`/dashboardDaniel/chamados-diarios${montarQueryEscopo()}`, plotarChamadosDiarios);
+}
+
+function buscarEvolucaoMttr() {
+    buscarDados(`/dashboardDaniel/evolucao-mttr${montarQueryEscopo()}`, plotarEvolucaoMttr);
 }
 
 function buscarRanking() {
-    buscarDados("/dashboardDaniel/ranking-incidentes", function (dados) {
-        rankingGlobal = dados;
-        atualizarTelaOverview();
-    });
+    buscarDados(`/dashboardDaniel/ranking-incidentes${montarQueryEscopo()}`, plotarRanking);
 }
 
-function buscarAlertasVsResolvidos() {
-    buscarDados("/dashboardDaniel/alertas-vs-resolvidos", function (dados) {
-        timelineGlobal = dados;
-        atualizarTelaOverview();
-    });
-}
-
-function buscarSituacaoChamados() {
-    buscarDados("/dashboardDaniel/situacao-chamados", function (dados) {
-        situacaoGlobal = dados;
-        atualizarTelaOverview();
-    });
+function buscarMttrSeveridade() {
+    buscarDados(`/dashboardDaniel/mttr-severidade${montarQueryEscopo()}`, plotarMttrSeveridade);
 }
 
 function buscarRelatorioCarteira() {
     buscarDados("/dashboardDaniel/relatorio-carteira", function (dados) {
         dadosCarteira = dados;
         atualizarSeletorHospitais();
-        atualizarTelaOverview();
         exibirTabelaCarteira();
         if (hospitalModalId != null) abrirModalHospital(hospitalModalId);
     });
@@ -161,296 +156,360 @@ function buscarRelatorioCarteira() {
 function buscarHistoricoIncidentes() {
     buscarDados("/dashboardDaniel/historico-incidentes", function (dados) {
         historicoIncidentes = dados;
-        atualizarTelaOverview();
         if (hospitalModalId != null) abrirModalHospital(hospitalModalId);
     });
 }
 
-function carregarDashboard() {
+function carregarIndicadoresOverview() {
     buscarKpis();
+    buscarChamadosDiarios();
+    buscarEvolucaoMttr();
     buscarRanking();
-    buscarAlertasVsResolvidos();
-    buscarSituacaoChamados();
+    buscarMttrSeveridade();
+}
+
+function carregarDashboard() {
+    carregarIndicadoresOverview();
     buscarRelatorioCarteira();
     buscarHistoricoIncidentes();
 }
 
 // ============================================================================
-// SEÇÃO 4 — TELA 1: KPIs E SAÚDE GLOBAL DA CARTEIRA
+// SEÇÃO 4 — TELA 1: SUBTÍTULO DINÂMICO E 3 KPIs OPERACIONAIS
 // ============================================================================
-function buscarHospitalSelecionado() {
-    // Procura na carteira os dados do hospital selecionado no filtro
-    for (var i = 0; i < dadosCarteira.length; i++) {
-        if (dadosCarteira[i].nome_cliente === escopoAtual) return dadosCarteira[i];
-    }
-    return null;
-}
-
-function montarTimelineDoHospital(nomeHospital) {
-    var mapaHoras = {};
-    var ordemHoras = [];
-
-    // Percorre o histórico do mais antigo ao mais novo para contar alertas e resolvidos por hora
-    for (var i = historicoIncidentes.length - 1; i >= 0; i--) {
-        var r = historicoIncidentes[i];
-        if (r.nome_cliente !== nomeHospital) continue;
-
-        var hora = `${(String(r.horario_alerta || "").split(" ")[1] || "00:00:00").slice(0, 2)}:00`;
-        if (!mapaHoras[hora]) {
-            mapaHoras[hora] = { janela_hora: hora, alertas_gerados: 0, chamados_resolvidos: 0 };
-            ordemHoras.push(hora);
-        }
-        mapaHoras[hora].alertas_gerados += 1;
-        if (r.status_chamado === "Finalizado") mapaHoras[hora].chamados_resolvidos += 1;
-    }
-
-    var serie = [];
-    // Junta os valores agrupados por hora na ordem cronológica
-    for (var j = 0; j < ordemHoras.length; j++) serie.push(mapaHoras[ordemHoras[j]]);
-    return serie;
-}
-
-function atualizarTelaOverview() {
-    var global = escopoAtual === "todos";
-    var hosp = global ? null : buscarHospitalSelecionado();
-    definirTexto("topbar-escopo-titulo", global ? "Todos os Hospitais – Visão Global" : escopoAtual);
-
-    if (global || !hosp) {
-        exibirKpis(kpisGlobais);
-        plotarAlertasVsResolvidos(timelineGlobal);
-        plotarRanking(rankingGlobal);
-        plotarRoscaChamados(situacaoGlobal);
-
-        if (situacaoGlobal) {
-            var ativos = Number(situacaoGlobal.abertos || 0) + Number(situacaoGlobal.em_andamento || 0);
-            exibirSaudeGlobal(Number(situacaoGlobal.servidores_criticos || 0), Number(situacaoGlobal.total_servidores || 0), ativos, Number(situacaoGlobal.mttr_minutos || 0));
-        }
-        return;
-    }
-
-    var ab = Number(hosp.chamados_somente_abertos || 0);
-    var em = Number(hosp.chamados_em_andamento || 0);
-    var fin = Number(hosp.chamados_finalizados || 0);
-    var canc = Number(hosp.chamados_cancelados || 0);
-    var totalCh = ab + em + fin + canc;
-    var mttrHosp = hosp.mttr_minutos != null ? Number(hosp.mttr_minutos) : 0;
-
-    exibirKpis({
-        total_clientes_ativos: 1,
-        parque_total_monitorado: Number(hosp.total_maquinas || 0),
-        chamados_finalizados: fin,
-        total_chamados: totalCh,
-        chamados_abertos: Number(hosp.chamados_abertos || 0),
-        mttr_minutos: mttrHosp
-    });
-
-    plotarAlertasVsResolvidos(montarTimelineDoHospital(escopoAtual));
-
-    var rankingFiltrado = [];
-    // Filtra o ranking para mostrar somente o hospital selecionado
-    for (var i = 0; i < rankingGlobal.length; i++) {
-        if (rankingGlobal[i].hospital_nome === escopoAtual) rankingFiltrado.push(rankingGlobal[i]);
-    }
-    plotarRanking(rankingFiltrado.length > 0 ? rankingFiltrado : rankingGlobal);
-
-    plotarRoscaChamados({ abertos: ab, em_andamento: em, finalizados: fin, cancelados: canc, total_chamados: totalCh });
-    exibirSaudeGlobal(Number(hosp.servidores_criticos || 0), Number(hosp.total_maquinas || 0), ab + em, mttrHosp);
-}
-
 function exibirKpis(kpis) {
     if (!kpis) return;
-    var finalizados = Number(kpis.chamados_finalizados || 0);
-    var totalChamados = Number(kpis.total_chamados || 0);
-    var taxa = totalChamados > 0 ? Math.round((finalizados / totalChamados) * 100) : null;
-    var mttr = Number(kpis.mttr_minutos || 0);
 
-    definirTexto("kpi-clientes-ativos", Number(kpis.total_clientes_ativos || 0));
-    definirTexto("kpi-parque-total", Number(kpis.parque_total_monitorado || 0));
-    definirTexto("kpi-taxa-resolucao", taxa != null ? `${taxa}%` : "--");
-    definirTexto("kpi-chamados-abertos", Number(kpis.chamados_abertos || 0));
+    var totalHospitais = Number(kpis.total_hospitais || 0);
+    var totalServidores = Number(kpis.total_servidores || 0);
+    var servidoresOnline = Number(kpis.servidores_online || 0);
+    var saudeColeta = Number(kpis.saude_coleta_pct || 0);
 
-    var badgeResolucao = document.getElementById("kpi-resolucao-badge");
-    if (badgeResolucao) {
-        badgeResolucao.innerText = totalChamados > 0 ? `${finalizados} de ${totalChamados} resolvidos` : "Sem chamados";
-        badgeResolucao.className = taxa == null ? "kpi-badge normal" : (taxa >= 75 ? "kpi-badge up" : (taxa >= 45 ? "kpi-badge warn" : "kpi-badge critical"));
+    var mttrAtual = Number(kpis.mttr_semana_atual || 0);
+    var mttrAnterior = Number(kpis.mttr_semana_anterior || 0);
+    var variacaoMttr = Number(kpis.variacao_mttr_pct || 0);
+
+    var totalChamadosSemana = Number(kpis.total_chamados_semana || 0);
+    var mediaChamados = Number(kpis.media_chamados_servidor || 0);
+
+    if (escopoAtual === "todos") {
+        definirTexto(
+            "overview-subtitulo",
+            `Indicadores operacionais da MagnaSync · ${totalHospitais} hospitais · ${totalServidores} servidores PACS`
+        );
+    } else {
+        definirTexto(
+            "overview-subtitulo",
+            `Indicadores operacionais da MagnaSync · ${escopoNomeAtual} · ${totalServidores} servidores PACS`
+        );
     }
 
-    var badgeMttr = document.getElementById("kpi-mttr-badge");
+    definirTexto("kpi-saude-coleta", `${saudeColeta}%`);
+    var badgeSaude = document.getElementById("kpi-saude-badge");
+    if (badgeSaude) {
+        badgeSaude.innerText = `${servidoresOnline} DE ${totalServidores} ONLINE`;
+        badgeSaude.className = saudeColeta >= 90 ? "kpi-badge up" : (saudeColeta >= 70 ? "kpi-badge warn" : "kpi-badge critical");
+    }
+
+    definirTexto("kpi-mttr-semana", `${mttrAtual} min`);
+    var badgeMttr = document.getElementById("kpi-mttr-tendencia");
     if (badgeMttr) {
-        badgeMttr.innerText = `MTTR: ${formatarMinutos(mttr)}`;
-        badgeMttr.className = mttr === 0 ? "kpi-badge normal" : (mttr <= 60 ? "kpi-badge up" : (mttr <= 120 ? "kpi-badge warn" : "kpi-badge critical"));
-    }
-}
-
-function exibirSaudeGlobal(servCriticos, totalServidores, chamadosAtivos, mttr) {
-    var score = totalServidores > 0 ? Math.max(0, Math.round(((totalServidores - servCriticos) / totalServidores) * 100)) : 100;
-    var scoreEl = document.getElementById("gauge-score");
-    var labelEl = document.getElementById("gauge-label");
-    if (scoreEl) scoreEl.innerHTML = `${score}<small>%</small>`;
-
-    if (labelEl) {
-        if (servCriticos === 0 && score >= 85) {
-            labelEl.innerText = "Limite Seguro";
-            labelEl.className = "gauge-label";
-        } else if (score >= 60) {
-            labelEl.innerText = "Requer Atenção";
-            labelEl.className = "gauge-label warn";
+        if (mttrAnterior <= 0) {
+            badgeMttr.innerText = "SEM BASE ANT.";
+            badgeMttr.className = "kpi-badge normal";
         } else {
-            labelEl.innerText = "Estado Crítico";
-            labelEl.className = "gauge-label critical";
+            var sinal = variacaoMttr > 0 ? "+" : "";
+            badgeMttr.innerText = `${sinal}${variacaoMttr}% VS. SEM. ANTERIOR`;
+            badgeMttr.className = variacaoMttr <= 0 ? "kpi-badge up" : "kpi-badge critical";
         }
     }
 
-    var parqueDot = document.getElementById("health-parque-dot");
-    if (parqueDot) parqueDot.className = servCriticos === 0 ? "status-dot emerald" : (score >= 60 ? "status-dot amber" : "status-dot crimson");
-    definirTexto("health-parque-status", `${totalServidores} ativo(s) · ${servCriticos} crítico(s)`);
-
-    var chamadosDot = document.getElementById("health-chamados-dot");
-    if (chamadosDot) chamadosDot.className = chamadosAtivos === 0 ? "status-dot emerald" : (chamadosAtivos <= 5 ? "status-dot amber" : "status-dot crimson");
-    definirTexto("health-chamados-status", `${chamadosAtivos} em aberto ou andamento`);
-
-    var mttrDot = document.getElementById("health-mttr-dot");
-    if (mttrDot) mttrDot.className = (mttr === 0 || mttr <= 60) ? "status-dot emerald" : (mttr <= 120 ? "status-dot amber" : "status-dot crimson");
-    definirTexto("health-mttr-status", mttr > 0 ? `${formatarMinutos(mttr)} de resolução média` : "Sem chamados finalizados");
+    definirTexto(
+        "kpi-media-chamados",
+        mediaChamados.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    );
+    var badgeMedia = document.getElementById("kpi-media-badge");
+    if (badgeMedia) {
+        badgeMedia.innerText = `${totalChamadosSemana} CHAMADOS / ${totalServidores} PACS`;
+        badgeMedia.className = "kpi-badge normal";
+    }
 }
 
 // ============================================================================
-// SEÇÃO 5 — TELA 1: GRÁFICOS (CHART.JS)
+// SEÇÃO 5 — TELA 1: GRÁFICOS 2x2 (CHART.JS)
 // ============================================================================
-function plotarRanking(lista) {
+function plotarChamadosDiarios(lista) {
+    var canvas = document.getElementById("chartChamadosDiarios");
+    if (!canvas || typeof Chart === "undefined") return;
+
+    if (chamadosDiariosChart) {
+        chamadosDiariosChart.destroy();
+        chamadosDiariosChart = null;
+    }
+
+    var labels = [];
+    var abertos = [];
+    var finalizados = [];
+
+    for (var i = 0; i < lista.length; i++) {
+        labels.push(lista[i].label);
+        abertos.push(Number(lista[i].abertos || 0));
+        finalizados.push(Number(lista[i].finalizados || 0));
+    }
+
+    chamadosDiariosChart = new Chart(canvas.getContext("2d"), {
+        type: "line",
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: "Abertos",
+                    data: abertos,
+                    borderColor: "#1A4A87",
+                    backgroundColor: "rgba(26, 74, 135, 0.14)",
+                    fill: true,
+                    tension: 0.35,
+                    pointRadius: 3.5
+                },
+                {
+                    label: "Finalizados",
+                    data: finalizados,
+                    borderColor: "#10b981",
+                    backgroundColor: "rgba(16, 185, 129, 0.14)",
+                    fill: true,
+                    tension: 0.35,
+                    pointRadius: 3.5
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { grid: { display: false } },
+                y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } }
+            }
+        }
+    });
+}
+
+function plotarEvolucaoMttr(lista) {
+    var canvas = document.getElementById("chartEvolucaoMttr");
+    if (!canvas || typeof Chart === "undefined") return;
+
+    if (evolucaoMttrChart) {
+        evolucaoMttrChart.destroy();
+        evolucaoMttrChart = null;
+    }
+
+    var labels = [];
+    var valores = [];
+    for (var i = 0; i < lista.length; i++) {
+        labels.push(lista[i].label);
+        valores.push(Number(lista[i].mttr_minutos || 0));
+    }
+
+    evolucaoMttrChart = new Chart(canvas.getContext("2d"), {
+        type: "line",
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: "MTTR Médio (min)",
+                    data: valores,
+                    borderColor: "#1A4A87",
+                    backgroundColor: "rgba(26, 74, 135, 0.1)",
+                    pointBackgroundColor: "#0B192C",
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    tension: 0.25,
+                    fill: false
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function (ctx) {
+                            return `MTTR: ${ctx.parsed.y} min`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: { grid: { display: false } },
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function (value) { return `${value} min`; }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function plotarRanking(resposta) {
     var canvas = document.getElementById("chartRankingIncidentes");
     if (!canvas || typeof Chart === "undefined") return;
 
-    var labels = [], bloqueios = [], criticos = [], atencao = [];
-    // Separa os nomes e quantidades de alertas de cada hospital para o gráfico
+    if (rankingChart) {
+        rankingChart.destroy();
+        rankingChart = null;
+    }
+
+    var nivel = resposta && resposta.nivel ? resposta.nivel : "hospital";
+    var lista = resposta && Array.isArray(resposta.itens) ? resposta.itens : [];
+
+    definirTexto(
+        "titulo-ranking",
+        nivel === "servidor" ? "Servidores PACS com Mais Problemas" : "Ranking de Clientes com Mais Problemas"
+    );
+
+    var labels = [];
+    var bloqueios = [];
+    var criticos = [];
+    var atencao = [];
+    var scores = [];
+
     for (var i = 0; i < lista.length; i++) {
-        labels.push(lista[i].hospital_nome);
+        labels.push(lista[i].label_nome);
         bloqueios.push(Number(lista[i].bloqueio || 0));
         criticos.push(Number(lista[i].criticos || 0));
         atencao.push(Number(lista[i].atencao || 0));
+        scores.push(Number(lista[i].indice_criticidade || 0));
     }
 
-    if (!rankingChart) {
-        rankingChart = new Chart(canvas.getContext("2d"), {
-            type: "bar",
-            data: {
-                labels: labels,
-                datasets: [
-                    { label: "Bloqueio", data: bloqueios, backgroundColor: "#7f1d1d", borderRadius: 4 },
-                    { label: "Crítico", data: criticos, backgroundColor: "#dc2626", borderRadius: 4 },
-                    { label: "Atenção", data: atencao, backgroundColor: "#f59e0b", borderRadius: 4 }
-                ]
+    rankingChart = new Chart(canvas.getContext("2d"), {
+        type: "bar",
+        data: {
+            labels: labels,
+            datasets: [
+                { label: "Bloqueio (×3)", data: bloqueios, backgroundColor: "#7f1d1d", borderRadius: 4 },
+                { label: "Crítico (×2)", data: criticos, backgroundColor: "#dc2626", borderRadius: 4 },
+                { label: "Atenção (×1)", data: atencao, backgroundColor: "#f59e0b", borderRadius: 4 }
+            ]
+        },
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        footer: function (itens) {
+                            if (!itens || itens.length === 0) return "";
+                            var idx = itens[0].dataIndex;
+                            return `Score ponderado: ${scores[idx] || 0} pts`;
+                        }
+                    }
+                }
             },
-            options: {
-                indexAxis: "y",
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: { x: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } }, y: { stacked: true, grid: { display: false } } }
+            scales: {
+                x: { stacked: true, beginAtZero: true, ticks: { stepSize: 1, precision: 0 } },
+                y: { stacked: true, grid: { display: false } }
             }
-        });
-    } else {
-        rankingChart.data.labels = labels;
-        rankingChart.data.datasets[0].data = bloqueios;
-        rankingChart.data.datasets[1].data = criticos;
-        rankingChart.data.datasets[2].data = atencao;
-        rankingChart.update("none");
-    }
-}
-
-function plotarAlertasVsResolvidos(lista) {
-    var canvas = document.getElementById("chartAlertasVsResolvidos");
-    if (!canvas || typeof Chart === "undefined") return;
-
-    var labels = [], gerados = [], resolvidos = [];
-    // Separa as horas e os totais de alertas gerados e chamados resolvidos
-    for (var i = 0; i < lista.length; i++) {
-        labels.push(lista[i].janela_hora);
-        gerados.push(Number(lista[i].alertas_gerados || 0));
-        resolvidos.push(Number(lista[i].chamados_resolvidos || 0));
-    }
-
-    if (!timelineChart) {
-        timelineChart = new Chart(canvas.getContext("2d"), {
-            type: "line",
-            data: {
-                labels: labels,
-                datasets: [
-                    { label: "Alertas Gerados", data: gerados, borderColor: "#1A4A87", backgroundColor: "rgba(26, 74, 135, 0.15)", fill: true, tension: 0.35 },
-                    { label: "Chamados Resolvidos", data: resolvidos, borderColor: "#10b981", backgroundColor: "rgba(16, 185, 129, 0.15)", fill: true, tension: 0.35 }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { stepSize: 1 } } }
-            }
-        });
-    } else {
-        timelineChart.data.labels = labels;
-        timelineChart.data.datasets[0].data = gerados;
-        timelineChart.data.datasets[1].data = resolvidos;
-        timelineChart.update("none");
-    }
-}
-
-function plotarRoscaChamados(situacao) {
-    if (!situacao) return;
-    var finalizados = Number(situacao.finalizados || 0);
-    var emAndamento = Number(situacao.em_andamento || 0);
-    var abertos = Number(situacao.abertos || 0);
-    var cancelados = Number(situacao.cancelados || 0);
-    var total = Number(situacao.total_chamados || (finalizados + emAndamento + abertos + cancelados));
-
-    definirTexto("donut-total-chamados", total);
-
-    var itens = [
-        { label: "Finalizados", valor: finalizados, cor: "#10b981" },
-        { label: "Em Andamento", valor: emAndamento, cor: "#1A4A87" },
-        { label: "Abertos", valor: abertos, cor: "#dc2626" },
-        { label: "Cancelados", valor: cancelados, cor: "#94a3b8" }
-    ];
-
-    var legenda = document.getElementById("chamados-donut-legend");
-    if (legenda) {
-        var html = "";
-        // Monta os itens da legenda ao lado do gráfico de rosca
-        for (var i = 0; i < itens.length; i++) {
-            html += `<li><span><i style="background:${itens[i].cor}"></i>${itens[i].label}</span><b>${itens[i].valor}</b></li>`;
         }
-        legenda.innerHTML = html;
-    }
+    });
+}
 
-    var canvas = document.getElementById("chartSituacaoChamados");
+function plotarMttrSeveridade(lista) {
+    var canvas = document.getElementById("chartMttrSeveridade");
     if (!canvas || typeof Chart === "undefined") return;
 
-    var valores = [finalizados, emAndamento, abertos, cancelados];
-    if (!roscaChart) {
-        roscaChart = new Chart(canvas.getContext("2d"), {
-            type: "doughnut",
-            data: {
-                labels: ["Finalizados", "Em Andamento", "Abertos", "Cancelados"],
-                datasets: [{ data: valores, backgroundColor: ["#10b981", "#1A4A87", "#dc2626", "#94a3b8"], borderColor: "#ffffff", borderWidth: 2 }]
-            },
-            options: { responsive: true, maintainAspectRatio: false, cutout: "68%", plugins: { legend: { display: false } } }
-        });
-    } else {
-        roscaChart.data.datasets[0].data = valores;
-        roscaChart.update("none");
+    if (mttrSeveridadeChart) {
+        mttrSeveridadeChart.destroy();
+        mttrSeveridadeChart = null;
     }
+
+    var labels = [];
+    var valores = [];
+    var maximo = 0;
+
+    for (var i = 0; i < lista.length; i++) {
+        var val = Number(lista[i].mttr_minutos || 0);
+        labels.push(lista[i].severidade);
+        valores.push(val);
+        if (val > maximo) maximo = val;
+    }
+
+    var pluginRotulos = {
+        id: "rotulosMttr",
+        afterDatasetsDraw: function (chart) {
+            var ctx = chart.ctx;
+            var meta = chart.getDatasetMeta(0);
+            ctx.save();
+            ctx.font = "600 11px Inter, sans-serif";
+            ctx.fillStyle = "#0B192C";
+            ctx.textBaseline = "middle";
+            for (var j = 0; j < meta.data.length; j++) {
+                var barra = meta.data[j];
+                var v = chart.data.datasets[0].data[j];
+                ctx.fillText(`${v} min`, barra.x + 8, barra.y);
+            }
+            ctx.restore();
+        }
+    };
+
+    mttrSeveridadeChart = new Chart(canvas.getContext("2d"), {
+        type: "bar",
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: "MTTR (min)",
+                    data: valores,
+                    backgroundColor: ["#7f1d1d", "#dc2626", "#f59e0b"],
+                    borderRadius: 6,
+                    barThickness: 26
+                }
+            ]
+        },
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: { right: 54 } },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function (ctx) {
+                            return `MTTR médio: ${ctx.parsed.x} min`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    suggestedMax: maximo > 0 ? Math.ceil(maximo * 1.2) : 60,
+                    ticks: {
+                        callback: function (value) { return `${value} min`; }
+                    }
+                },
+                y: { grid: { display: false } }
+            }
+        },
+        plugins: [pluginRotulos]
+    });
 }
 
 // ============================================================================
-// SEÇÃO 6 — TELA 2: RELATÓRIOS (CARTEIRA E HISTÓRICO)
+// SEÇÃO 6 — TELA 2: RELATÓRIOS DE HOSPITAIS
 // ============================================================================
 function obterCarteiraFiltrada() {
     var ipt = document.getElementById("ipt-busca-hospital");
     var busca = ipt ? ipt.value.trim().toLowerCase() : "";
     var filtrados = [];
 
-    // Filtra a carteira pelo hospital selecionado no topo e pelo campo de busca
     for (var i = 0; i < dadosCarteira.length; i++) {
         var item = dadosCarteira[i];
-        if (escopoAtual !== "todos" && item.nome_cliente !== escopoAtual) continue;
+        if (escopoAtual !== "todos" && String(item.hospital_id) !== String(escopoAtual)) continue;
         if (busca && !`${item.nome_cliente} ${item.cnpj} ${item.principal_gargalo || ""}`.toLowerCase().includes(busca)) continue;
         filtrados.push(item);
     }
@@ -469,7 +528,6 @@ function exibirTabelaCarteira() {
     }
 
     var html = "";
-    // Cria uma linha <tr> na tabela para cada hospital da lista filtrada
     for (var i = 0; i < lista.length; i++) {
         var item = lista[i];
         var graves = Number(item.alertas_bloqueio || 0) + Number(item.alertas_criticos || 0);
@@ -514,7 +572,6 @@ function badgeStatusChamado(status, tempoMin) {
 function abrirModalHospital(hospitalId) {
     var modal = document.getElementById("modal-hospital");
     var hosp = null;
-    // Procura o hospital clicado pelo ID dentro da carteira
     for (var i = 0; i < dadosCarteira.length; i++) {
         if (Number(dadosCarteira[i].hospital_id) === Number(hospitalId)) {
             hosp = dadosCarteira[i];
@@ -537,7 +594,6 @@ function abrirModalHospital(hospitalId) {
     var tbodyModal = document.getElementById("tbody-modal-hospital-incidentes");
     if (tbodyModal) {
         var html = "";
-        // Monta as linhas da tabela do modal apenas com os incidentes deste hospital
         for (var j = 0; j < historicoIncidentes.length; j++) {
             var r = historicoIncidentes[j];
             if (r.nome_cliente !== hosp.nome_cliente) continue;
@@ -563,35 +619,56 @@ function fecharModalHospital() {
 }
 
 // ============================================================================
-// SEÇÃO 8 — EXPORTAÇÃO (CSV)
+// SEÇÃO 8 — EXPORTAÇÃO (PDF / SLACK)
 // ============================================================================
-function baixarCsv(nomeArquivo, linhasTexto) {
-    var link = document.createElement("a");
-    link.href = "data:text/csv;charset=utf-8," + encodeURIComponent("\uFEFF" + linhasTexto.join("\n"));
-    link.download = nomeArquivo;
-    link.click();
+function abrirModalExportarPdf() {
+    var modal = document.getElementById("modal-exportar-pdf");
+    var feedback = document.getElementById("modal-pdf-feedback");
+    if (feedback) feedback.style.display = "none";
+    if (modal) modal.style.display = "flex";
 }
 
-function exportarCarteiraCsv() {
-    var lista = obterCarteiraFiltrada();
-    if (lista.length === 0) return;
+function fecharModalExportarPdf() {
+    var modal = document.getElementById("modal-exportar-pdf");
+    if (modal) modal.style.display = "none";
+}
 
-    var linhas = ["Hospital;Monitorado Desde;Servidores PACS;Alertas Criticos;Chamados Abertos;Principal Gargalo"];
-    // Transforma cada hospital da lista em uma linha separada por ponto e vírgula para o CSV
-    for (var i = 0; i < lista.length; i++) {
-        var r = lista[i];
-        var graves = Number(r.alertas_bloqueio || 0) + Number(r.alertas_criticos || 0);
-        var gargalo = Number(r.total_alertas || 0) > 0 ? (r.principal_gargalo || "Monitoramento") : "Estável";
-        linhas.push([
-            r.nome_cliente,
-            r.cliente_desde || "Recém-cadastrado",
-            Number(r.total_maquinas || 0),
-            graves,
-            Number(r.chamados_abertos || 0),
-            gargalo
-        ].join(";"));
+function baixarPdfNaMaquina() {
+    fecharModalExportarPdf();
+    window.open("/dashboardDaniel/exportar-pdf", "_blank");
+}
+
+function enviarPdfParaSlack() {
+    var btnSlack = document.getElementById("btn-pdf-slack");
+    var feedback = document.getElementById("modal-pdf-feedback");
+
+    if (btnSlack) btnSlack.disabled = true;
+    if (feedback) {
+        feedback.className = "feedback-box";
+        feedback.innerText = "Gerando e enviando relatório para o Slack...";
+        feedback.style.display = "flex";
     }
-    baixarCsv("relatorio-carteira-magnasync.csv", linhas);
+
+    fetch("/dashboardDaniel/exportar-pdf?destino=slack")
+        .then(function (resp) {
+            if (!resp.ok) throw new Error("Falha ao enviar relatório para o Slack.");
+            return resp.json();
+        })
+        .then(function (dados) {
+            if (feedback) {
+                feedback.className = "feedback-box success";
+                feedback.innerText = dados.mensagem || "Relatório enviado para o Slack!";
+            }
+        })
+        .catch(function (erro) {
+            if (feedback) {
+                feedback.className = "feedback-box error";
+                feedback.innerText = erro.message || "Não foi possível enviar para o Slack.";
+            }
+        })
+        .finally(function () {
+            if (btnSlack) btnSlack.disabled = false;
+        });
 }
 
 // ============================================================================
@@ -607,7 +684,6 @@ function mostrarFeedbackHospital(texto, tipo) {
 
 function limparFormularioHospital() {
     var ids = ["hosp-nome", "hosp-cnpj", "hosp-telefone", "hosp-email", "hosp-cep", "hosp-numero", "hosp-representante", "hosp-senha"];
-    // Limpa o texto de todos os campos do formulário de cadastro
     for (var i = 0; i < ids.length; i++) {
         var campo = document.getElementById(ids[i]);
         if (campo) campo.value = "";
@@ -672,7 +748,6 @@ function cadastrarHospital() {
 // ============================================================================
 function iniciarDashboard() {
     var links = document.querySelectorAll(".sidebar-nav .nav-link");
-    // Adiciona o clique de troca de tela em cada item do menu lateral
     for (var i = 0; i < links.length; i++) {
         links[i].addEventListener("click", function (e) {
             e.preventDefault();
@@ -690,9 +765,20 @@ function iniciarDashboard() {
     document.getElementById("modal-hospital").addEventListener("click", function (e) {
         if (e.target === this) fecharModalHospital();
     });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") fecharModalHospital(); });
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+            fecharModalHospital();
+            fecharModalExportarPdf();
+        }
+    });
 
-    document.getElementById("btn-exportar-csv").addEventListener("click", exportarCarteiraCsv);
+    document.getElementById("btn-exportar-pdf").addEventListener("click", abrirModalExportarPdf);
+    document.getElementById("btn-fechar-modal-pdf").addEventListener("click", fecharModalExportarPdf);
+    document.getElementById("btn-pdf-baixar").addEventListener("click", baixarPdfNaMaquina);
+    document.getElementById("btn-pdf-slack").addEventListener("click", enviarPdfParaSlack);
+    document.getElementById("modal-exportar-pdf").addEventListener("click", function (e) {
+        if (e.target === this) fecharModalExportarPdf();
+    });
     document.getElementById("toggle-hosp-senha").addEventListener("click", alternarVisibilidadeSenha);
     document.getElementById("btn-cadastrar-hospital").addEventListener("click", cadastrarHospital);
     document.getElementById("btn-limpar-hospital").addEventListener("click", limparFormularioHospital);

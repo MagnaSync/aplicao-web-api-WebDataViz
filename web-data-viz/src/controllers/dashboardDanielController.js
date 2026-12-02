@@ -1,4 +1,14 @@
+var path = require("path");
+var { execFile } = require("child_process");
 var dashboardDanielModel = require("../models/dashboardDanielModel");
+
+// Extrai o hospitalId da query string quando válido, ou retorna null para visão global
+function extrairHospitalId(req) {
+    var bruto = req.query.hospitalId;
+    if (!bruto || bruto === "todos") return null;
+    var numero = Number(bruto);
+    return Number.isInteger(numero) && numero > 1 ? numero : null;
+}
 
 // Soma quantidades de chamados por status e extrai o MTTR dos finalizados
 function resumirStatusChamados(linhas) {
@@ -12,7 +22,6 @@ function resumirStatusChamados(linhas) {
         mttr_minutos: null
     };
 
-    // Percorre os status retornados do banco e soma a quantidade de cada um
     for (var i = 0; i < linhas.length; i++) {
         var row = linhas[i];
         var qtd = Number(row.qtd || 0);
@@ -43,7 +52,6 @@ function preencherAlertas(hosp, severidades) {
     hosp.alertas_atencao = 0;
     hosp.total_alertas = 0;
 
-    // Soma os alertas deste hospital separando por severidade (Bloqueio, Crítico e Atenção)
     for (var i = 0; i < severidades.length; i++) {
         var s = severidades[i];
         if (Number(s.hospital_id) !== hosp.hospital_id) continue;
@@ -68,7 +76,6 @@ function preencherAlertas(hosp, severidades) {
 // Preenche totais de chamados por status e o MTTR do hospital
 function preencherChamados(hosp, chamados) {
     var doHospital = [];
-    // Separa somente os registros de chamados que pertencem a este hospital
     for (var i = 0; i < chamados.length; i++) {
         if (Number(chamados[i].hospital_id) === hosp.hospital_id) {
             doHospital.push(chamados[i]);
@@ -84,12 +91,11 @@ function preencherChamados(hosp, chamados) {
     hosp.mttr_minutos = resumo.mttr_minutos;
 }
 
-// O SELECT já vem ordenado por maior quantidade; o primeiro registro do hospital é o gargalo principal
+// Preenche o componente com maior volume de alertas no hospital
 function preencherGargalo(hosp, gargalos) {
     hosp.principal_gargalo = null;
     hosp.gargalo_qtd = 0;
 
-    // Procura o primeiro componente do hospital (já vem ordenado do maior para o menor)
     for (var i = 0; i < gargalos.length; i++) {
         if (Number(gargalos[i].hospital_id) === hosp.hospital_id) {
             hosp.principal_gargalo = gargalos[i].componente;
@@ -99,20 +105,10 @@ function preencherGargalo(hosp, gargalos) {
     }
 }
 
-// Preenche quantidade de servidores afetados e servidores em estado crítico
-function preencherServidores(hosp, afetados, criticos) {
-    hosp.servidores_afetados = 0;
+// Preenche quantidade de servidores em estado crítico no hospital
+function preencherServidores(hosp, criticos) {
     hosp.servidores_criticos = 0;
 
-    // Procura quantos servidores deste hospital já tiveram alertas
-    for (var i = 0; i < afetados.length; i++) {
-        if (Number(afetados[i].hospital_id) === hosp.hospital_id) {
-            hosp.servidores_afetados = Number(afetados[i].servidores_afetados || 0);
-            break;
-        }
-    }
-
-    // Procura quantos servidores deste hospital estão em estado crítico agora
     for (var j = 0; j < criticos.length; j++) {
         if (Number(criticos[j].hospital_id) === hosp.hospital_id) {
             hosp.servidores_criticos = Number(criticos[j].servidores_criticos || 0);
@@ -121,36 +117,31 @@ function preencherServidores(hosp, afetados, criticos) {
     }
 }
 
-// Monta a carteira completa de hospitais juntando os SELECTs simples por hospital
+// Monta a lista de hospitais juntando os SELECTs simples por hospital
 function montarCarteira() {
     return Promise.all([
         dashboardDanielModel.listarHospitaisBase(),
         dashboardDanielModel.obterSeveridadesPorHospital(),
         dashboardDanielModel.obterChamadosPorHospital(),
         dashboardDanielModel.obterGargalosPorHospital(),
-        dashboardDanielModel.contarServidoresAfetadosPorHospital(),
         dashboardDanielModel.contarServidoresCriticosPorHospital()
     ]).then(function (resultados) {
         var hospitais = resultados[0];
         var severidades = resultados[1];
         var chamados = resultados[2];
         var gargalos = resultados[3];
-        var afetados = resultados[4];
-        var criticos = resultados[5];
+        var criticos = resultados[4];
 
-        // Percorre cada hospital para preencher alertas, chamados, gargalo e servidores
         for (var i = 0; i < hospitais.length; i++) {
             var hosp = hospitais[i];
             hosp.hospital_id = Number(hosp.hospital_id);
             hosp.total_maquinas = Number(hosp.total_maquinas || 0);
-            hosp.dias_casa = hosp.dias_casa != null ? Number(hosp.dias_casa) : null;
             hosp.cliente_desde = hosp.cliente_desde || null;
-            hosp.cliente_desde_iso = hosp.cliente_desde_iso || null;
 
             preencherAlertas(hosp, severidades);
             preencherChamados(hosp, chamados);
             preencherGargalo(hosp, gargalos);
-            preencherServidores(hosp, afetados, criticos);
+            preencherServidores(hosp, criticos);
         }
 
         hospitais.sort(function (x, y) {
@@ -164,118 +155,181 @@ function montarCarteira() {
     });
 }
 
+// Busca os 3 KPIs operacionais (Saúde da Coleta, MTTR da Semana e Média de Chamados/Servidor)
 function obterKpisGlobais(req, res) {
+    var hospitalId = extrairHospitalId(req);
+
     Promise.all([
-        dashboardDanielModel.contarClientesAtivos(),
-        dashboardDanielModel.contarEquipamentos(),
-        dashboardDanielModel.obterResumoChamados()
+        dashboardDanielModel.obterSaudeColeta(hospitalId),
+        dashboardDanielModel.obterMetricasChamados(hospitalId)
     ])
         .then(function (resultados) {
-            var totalClientes = resultados[0].length > 0 ? Number(resultados[0][0].total || 0) : 0;
-            var totalMaquinas = resultados[1].length > 0 ? Number(resultados[1][0].total || 0) : 0;
-            var resumo = resumirStatusChamados(resultados[2]);
-            var taxaResolucao = resumo.total_chamados > 0
-                ? Math.round((resumo.finalizados * 100) / resumo.total_chamados)
+            var coleta = resultados[0][0] || {};
+            var chamados = resultados[1][0] || {};
+
+            var totalHospitais = Number(coleta.total_hospitais || 0);
+            var totalServidores = Number(coleta.total_servidores || 0);
+            var servidoresOnline = Number(coleta.servidores_online || 0);
+            var saudeColetaPct = Number(coleta.saude_coleta_pct || 0);
+
+            var mttrAtual = Number(chamados.mttr_semana_atual || 0);
+            var mttrAnterior = Number(chamados.mttr_semana_anterior || 0);
+            var totalChamadosSemana = Number(chamados.total_chamados_semana || 0);
+
+            var variacaoMttrPct = mttrAnterior > 0
+                ? Math.round(((mttrAtual - mttrAnterior) * 100) / mttrAnterior)
+                : 0;
+            var mediaChamadosServidor = totalServidores > 0
+                ? Number((totalChamadosSemana / totalServidores).toFixed(2))
                 : 0;
 
             res.status(200).json({
-                total_clientes_ativos: totalClientes,
-                parque_total_monitorado: totalMaquinas,
-                chamados_finalizados: resumo.finalizados,
-                total_chamados: resumo.total_chamados,
-                taxa_resolucao_pct: taxaResolucao,
-                chamados_abertos: resumo.chamados_abertos,
-                mttr_minutos: resumo.mttr_minutos || 0
+                total_hospitais: totalHospitais,
+                total_servidores: totalServidores,
+                servidores_online: servidoresOnline,
+                saude_coleta_pct: saudeColetaPct,
+                mttr_semana_atual: mttrAtual,
+                mttr_semana_anterior: mttrAnterior,
+                variacao_mttr_pct: variacaoMttrPct,
+                total_chamados_semana: totalChamadosSemana,
+                media_chamados_servidor: mediaChamadosServidor
             });
         })
         .catch(function (erro) {
             console.log(erro);
-            console.log("\nHouve um erro ao buscar as KPIs globais! Erro: ", erro.sqlMessage || erro.message);
             res.status(500).json(erro.sqlMessage || erro.message);
         });
 }
 
-function obterRankingIncidentes(req, res) {
-    montarCarteira()
-        .then(function (carteira) {
-            var ranking = carteira
-                .filter(function (item) {
-                    return item.total_alertas > 0;
-                })
-                .sort(function (a, b) {
-                    return (b.indice_criticidade - a.indice_criticidade) ||
-                        (b.total_alertas - a.total_alertas) ||
-                        (b.alertas_bloqueio - a.alertas_bloqueio) ||
-                        (b.alertas_criticos - a.alertas_criticos);
-                })
-                .slice(0, 8)
-                .map(function (item) {
-                    return {
-                        hospital_id: item.hospital_id,
-                        hospital_nome: item.nome_cliente,
-                        bloqueio: item.alertas_bloqueio,
-                        criticos: item.alertas_criticos,
-                        atencao: item.alertas_atencao,
-                        total_incidentes: item.total_alertas,
-                        indice_criticidade: item.indice_criticidade,
-                        chamados_abertos: item.chamados_abertos,
-                        servidores_afetados: item.servidores_afetados,
-                        total_servidores: item.total_maquinas,
-                        principal_gargalo: item.principal_gargalo,
-                        gargalo_qtd: item.gargalo_qtd
-                    };
-                });
+// Formata os últimos 7 dias contínuos para o gráfico de Chamados Abertos vs. Finalizados
+function obterChamadosDiarios(req, res) {
+    var hospitalId = extrairHospitalId(req);
+    var diasSemana = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
-            res.status(200).json(ranking);
+    Promise.all([
+        dashboardDanielModel.obterChamadosAbertosPorDia(hospitalId),
+        dashboardDanielModel.obterChamadosFinalizadosPorDia(hospitalId)
+    ])
+        .then(function (resultados) {
+            var abertosPorDia = {};
+            var finalizadosPorDia = {};
+
+            for (var i = 0; i < resultados[0].length; i++) {
+                abertosPorDia[resultados[0][i].dia_iso] = Number(resultados[0][i].qtd || 0);
+            }
+            for (var j = 0; j < resultados[1].length; j++) {
+                finalizadosPorDia[resultados[1][j].dia_iso] = Number(resultados[1][j].qtd || 0);
+            }
+
+            var serie = [];
+            var hoje = new Date();
+            for (var offset = 6; offset >= 0; offset--) {
+                var data = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - offset);
+                var ano = data.getFullYear();
+                var mes = String(data.getMonth() + 1).padStart(2, "0");
+                var dia = String(data.getDate()).padStart(2, "0");
+                var iso = `${ano}-${mes}-${dia}`;
+
+                serie.push({
+                    dia_iso: iso,
+                    label: `${diasSemana[data.getDay()]} (${dia}/${mes})`,
+                    abertos: abertosPorDia[iso] || 0,
+                    finalizados: finalizadosPorDia[iso] || 0
+                });
+            }
+
+            res.status(200).json(serie);
         })
         .catch(function (erro) {
             console.log(erro);
-            console.log("\nHouve um erro ao buscar o ranking de incidentes! Erro: ", erro.sqlMessage || erro.message);
             res.status(500).json(erro.sqlMessage || erro.message);
         });
 }
 
-function obterAlertasVsResolvidos(req, res) {
-    dashboardDanielModel.obterAlertasVsResolvidos()
-        .then(function (resultado) {
+// Retorna o MTTR médio das últimas 4 semanas (Sem 1 a Sem 4)
+function obterEvolucaoMttr(req, res) {
+    var hospitalId = extrairHospitalId(req);
+
+    dashboardDanielModel.obterEvolucaoMttrSemanal(hospitalId)
+        .then(function (linhas) {
+            var mapa = {};
+            for (var i = 0; i < linhas.length; i++) {
+                mapa[Number(linhas[i].semana_num)] = Number(linhas[i].mttr_minutos || 0);
+            }
+
+            var serie = [];
+            for (var sem = 1; sem <= 4; sem++) {
+                serie.push({
+                    label: `Sem ${sem}`,
+                    mttr_minutos: mapa[sem] || 0
+                });
+            }
+
+            res.status(200).json(serie);
+        })
+        .catch(function (erro) {
+            console.log(erro);
+            res.status(500).json(erro.sqlMessage || erro.message);
+        });
+}
+
+// Retorna o ranking ponderado de hospitais (ou servidores PACS quando filtrado)
+function obterRankingIncidentes(req, res) {
+    var hospitalId = extrairHospitalId(req);
+
+    dashboardDanielModel.obterRankingProblemas(hospitalId)
+        .then(function (linhas) {
+            var itens = linhas.map(function (item) {
+                return {
+                    item_id: Number(item.item_id),
+                    label_nome: item.label_nome,
+                    bloqueio: Number(item.bloqueio || 0),
+                    criticos: Number(item.criticos || 0),
+                    atencao: Number(item.atencao || 0),
+                    total_incidentes: Number(item.total_incidentes || 0),
+                    indice_criticidade: Number(item.indice_criticidade || 0)
+                };
+            });
+
+            res.status(200).json({
+                nivel: hospitalId ? "servidor" : "hospital",
+                itens: itens
+            });
+        })
+        .catch(function (erro) {
+            console.log(erro);
+            res.status(500).json(erro.sqlMessage || erro.message);
+        });
+}
+
+// Retorna o MTTR médio por nível de severidade na ordem Bloqueio, Crítico e Atenção
+function obterMttrPorSeveridade(req, res) {
+    var hospitalId = extrairHospitalId(req);
+
+    dashboardDanielModel.obterMttrPorSeveridade(hospitalId)
+        .then(function (linhas) {
+            var mapa = {};
+            for (var i = 0; i < linhas.length; i++) {
+                mapa[linhas[i].severidade] = Number(linhas[i].mttr_minutos || 0);
+            }
+
+            var categorias = ["Bloqueio", "Crítico", "Atenção"];
+            var resultado = categorias.map(function (sev) {
+                return {
+                    severidade: sev,
+                    mttr_minutos: mapa[sev] || 0
+                };
+            });
+
             res.status(200).json(resultado);
         })
         .catch(function (erro) {
             console.log(erro);
-            console.log("\nHouve um erro ao buscar alertas gerados vs resolvidos! Erro: ", erro.sqlMessage || erro.message);
             res.status(500).json(erro.sqlMessage || erro.message);
         });
 }
 
-function obterSituacaoChamados(req, res) {
-    Promise.all([
-        dashboardDanielModel.obterResumoChamados(),
-        dashboardDanielModel.contarServidoresCriticos(),
-        dashboardDanielModel.contarEquipamentos()
-    ])
-        .then(function (resultados) {
-            var resumo = resumirStatusChamados(resultados[0]);
-            var servidoresCriticos = resultados[1].length > 0 ? Number(resultados[1][0].servidores_criticos || 0) : 0;
-            var totalServidores = resultados[2].length > 0 ? Number(resultados[2][0].total || 0) : 0;
-
-            res.status(200).json({
-                abertos: resumo.abertos,
-                em_andamento: resumo.em_andamento,
-                finalizados: resumo.finalizados,
-                cancelados: resumo.cancelados,
-                total_chamados: resumo.total_chamados,
-                mttr_minutos: resumo.mttr_minutos || 0,
-                servidores_criticos: servidoresCriticos,
-                total_servidores: totalServidores
-            });
-        })
-        .catch(function (erro) {
-            console.log(erro);
-            console.log("\nHouve um erro ao buscar a situação dos chamados! Erro: ", erro.sqlMessage || erro.message);
-            res.status(500).json(erro.sqlMessage || erro.message);
-        });
-}
-
+// Retorna a lista consolidada dos hospitais monitorados
 function obterRelatorioCarteira(req, res) {
     montarCarteira()
         .then(function (carteira) {
@@ -283,11 +337,11 @@ function obterRelatorioCarteira(req, res) {
         })
         .catch(function (erro) {
             console.log(erro);
-            console.log("\nHouve um erro ao buscar o relatório da carteira! Erro: ", erro.sqlMessage || erro.message);
             res.status(500).json(erro.sqlMessage || erro.message);
         });
 }
 
+// Retorna o histórico recente de incidentes e chamados
 function obterHistoricoIncidentes(req, res) {
     dashboardDanielModel.obterHistoricoIncidentes()
         .then(function (resultado) {
@@ -295,16 +349,40 @@ function obterHistoricoIncidentes(req, res) {
         })
         .catch(function (erro) {
             console.log(erro);
-            console.log("\nHouve um erro ao buscar o histórico de incidentes! Erro: ", erro.sqlMessage || erro.message);
             res.status(500).json(erro.sqlMessage || erro.message);
         });
 }
 
+// Gera o relatório PDF via Python e faz o download ou envia para o Slack
+function exportarRelatorioPdf(req, res) {
+    var destino = req.query.destino === "slack" ? "slack" : "download";
+    var python = path.resolve("monitoramento-python-hardware/.venv/Scripts/python.exe");
+    var script = path.resolve("monitoramento-python-hardware/relatorioAdminPDF.py");
+    var pdf = path.resolve("monitoramento-python-hardware/relatorio-admin.pdf");
+
+    var args = destino === "slack" ? [script, "slack"] : [script];
+
+    execFile(python, args, function (erro, stdout, stderr) {
+        if (erro) {
+            console.error("Erro no PDF/Slack:", stderr || erro.message);
+            return res.status(500).json({ erro: "Falha ao processar relatório." });
+        }
+
+        if (destino === "slack") {
+            return res.status(200).json({ mensagem: "Relatório enviado para o canal do Slack!" });
+        }
+
+        res.download(pdf);
+    });
+}
+
 module.exports = {
     obterKpisGlobais,
+    obterChamadosDiarios,
+    obterEvolucaoMttr,
     obterRankingIncidentes,
-    obterAlertasVsResolvidos,
-    obterSituacaoChamados,
+    obterMttrPorSeveridade,
     obterRelatorioCarteira,
-    obterHistoricoIncidentes
+    obterHistoricoIncidentes,
+    exportarRelatorioPdf
 };

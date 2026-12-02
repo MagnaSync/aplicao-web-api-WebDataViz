@@ -56,7 +56,6 @@
       <header class="dash-topbar">
         <div class="unit-badge">
           <div>
-            <small>Governança Multi-Cliente &amp; SLA</small>
             <div><strong id="topbar-escopo-titulo">Todos os Hospitais – Visão Global</strong></div>
           </div>
         </div>
@@ -72,132 +71,87 @@
       <div class="dash-content">
 
         <!-- ============================================================
-             TELA 1 — DASHBOARD: KPIs executivos e gráficos 2x2
+             TELA 1 — DASHBOARD: 3 KPIs operacionais e gráficos 2x2
              ============================================================ -->
         <section id="view-overview" class="dash-view daniel-view">
           <div class="content-header">
             <div>
-              <h1>Visão Geral da Carteira de Clientes</h1>
-              <p>Indicadores executivos de saúde da carteira, clientes com mais incidentes e SLA de chamados.</p>
+              <h1>Visão Geral dos Hospitais Monitorados</h1>
+              <p id="overview-subtitulo">Indicadores operacionais da MagnaSync · -- hospitais · -- servidores PACS</p>
             </div>
           </div>
 
-          <section class="kpi-grid">
+          <section class="kpi-grid daniel-kpi-grid">
             <div class="kpi-card">
-              <span>Total de Clientes Ativos</span>
+              <span>Saúde da Coleta</span>
               <div class="kpi-row">
-                <strong id="kpi-clientes-ativos">--</strong>
-                <span class="kpi-badge normal">Hospitais</span>
+                <strong id="kpi-saude-coleta">--</strong>
+                <span class="kpi-badge up" id="kpi-saude-badge">-- DE -- ONLINE</span>
               </div>
             </div>
 
             <div class="kpi-card">
-              <span>Total Monitorado</span>
+              <span>MTTR da Semana</span>
               <div class="kpi-row">
-                <strong id="kpi-parque-total">--</strong>
-                <span class="kpi-badge up">Servidores PACS</span>
+                <strong id="kpi-mttr-semana">--</strong>
+                <span class="kpi-badge normal" id="kpi-mttr-tendencia">--% VS. SEM. ANTERIOR</span>
               </div>
             </div>
 
             <div class="kpi-card">
-              <span>Taxa de Resolução de Chamados</span>
+              <span>Média de Chamados / Servidor</span>
               <div class="kpi-row">
-                <strong id="kpi-taxa-resolucao">--</strong>
-                <span class="kpi-badge warn" id="kpi-resolucao-badge">-- resolvidos</span>
-              </div>
-            </div>
-
-            <div class="kpi-card">
-              <span>Chamados em Aberto</span>
-              <div class="kpi-row">
-                <strong id="kpi-chamados-abertos">--</strong>
-                <span class="kpi-badge warn" id="kpi-mttr-badge">MTTR: --</span>
+                <strong id="kpi-media-chamados">--</strong>
+                <span class="kpi-badge normal" id="kpi-media-badge">-- CHAMADOS / -- PACS</span>
               </div>
             </div>
           </section>
 
           <section class="daniel-charts-grid">
-            <article class="dash-card daniel-chart-card daniel-main-chart-card">
+            <article class="dash-card daniel-chart-card daniel-card-tl">
               <div class="card-title">
                 <div>
-                  <h2>Alertas Gerados vs. Chamados Resolvidos</h2>
-                  <small>Comparativo por hora nas últimas 24 horas</small>
+                  <h2>Chamados Abertos vs. Finalizados</h2>
+                  <small>Comparativo diário nos últimos 7 dias</small>
                 </div>
               </div>
-              <div class="daniel-chart-box"><canvas id="chartAlertasVsResolvidos"></canvas></div>
+              <div class="daniel-chart-box"><canvas id="chartChamadosDiarios"></canvas></div>
             </article>
 
-            <article class="dash-card daniel-chart-card daniel-health-card">
+            <article class="dash-card daniel-chart-card daniel-card-tr">
               <div class="card-title">
                 <div>
-                  <h2>Saúde Global da Carteira</h2>
-                  <small>Servidores PACS sem alertas críticos ou de bloqueio</small>
+                  <h2>Evolução do MTTR</h2>
+                  <small>Tempo médio de resolução nas últimas 4 semanas (min)</small>
                 </div>
               </div>
-
-              <div class="gauge-wrapper daniel-gauge-wrapper">
-                <div class="gauge-score" id="gauge-score">--<small>%</small></div>
-                <span class="gauge-label" id="gauge-label">Calculando...</span>
-              </div>
-
-              <div class="health-status-list">
-                <div class="status-item">
-                  <div class="status-item-left">
-                    <i class="status-dot emerald" id="health-parque-dot"></i>
-                    <span>Servidores PACS</span>
-                  </div>
-                  <span class="status-value" id="health-parque-status">--</span>
-                </div>
-                <div class="status-item">
-                  <div class="status-item-left">
-                    <i class="status-dot emerald" id="health-chamados-dot"></i>
-                    <span>Fila de Chamados Ativos</span>
-                  </div>
-                  <span class="status-value" id="health-chamados-status">--</span>
-                </div>
-                <div class="status-item">
-                  <div class="status-item-left">
-                    <i class="status-dot emerald" id="health-mttr-dot"></i>
-                    <span>Tempo Médio de Resolução (MTTR)</span>
-                  </div>
-                  <span class="status-value" id="health-mttr-status">--</span>
-                </div>
-              </div>
+              <div class="daniel-chart-box"><canvas id="chartEvolucaoMttr"></canvas></div>
             </article>
 
-            <article class="dash-card daniel-chart-card daniel-ranking-card">
+            <article class="dash-card daniel-chart-card daniel-card-bl">
               <div class="card-title">
                 <div>
-                  <h2>Ranking de Clientes com Mais Problemas</h2>
-                  <small>Critério: Bloqueio (&times;3) + Crítico (&times;2) + Atenção (&times;1) · Passe o mouse para ver a causa principal</small>
+                  <h2 id="titulo-ranking">Ranking de Clientes com Mais Problemas</h2>
+                  <small>Critério: Bloqueio (&times;3) + Crítico (&times;2) + Atenção (&times;1)</small>
                 </div>
               </div>
               <div class="daniel-chart-box"><canvas id="chartRankingIncidentes"></canvas></div>
             </article>
 
-            <article class="dash-card daniel-chart-card daniel-donut-card">
+            <article class="dash-card daniel-chart-card daniel-card-br">
               <div class="card-title">
                 <div>
-                  <h2>Situação dos Chamados da Carteira</h2>
-                  <small>Distribuição por status na tabela chamado</small>
+                  <h2>MTTR por Nível de Severidade</h2>
+                  <small>Tempo médio de resolução por criticidade (minutos)</small>
                 </div>
               </div>
-              <div class="donut-layout daniel-donut-layout">
-                <div class="donut-wrapper">
-                  <canvas id="chartSituacaoChamados"></canvas>
-                  <div class="donut-center">
-                    <strong id="donut-total-chamados">0</strong>
-                    <small>chamados</small>
-                  </div>
-                </div>
-                <ul class="donut-legend" id="chamados-donut-legend"></ul>
-              </div>
+              <div class="daniel-chart-box"><canvas id="chartMttrSeveridade"></canvas></div>
             </article>
           </section>
         </section>
 
         <!-- ============================================================
-             TELA 2 — RELATÓRIOS (Versão Simplificada)
+             TELA 2 — RELATÓRIOS
              ============================================================ -->
         <section id="view-relatorio" class="dash-view daniel-view" style="display: none;">
           <div class="content-header">
@@ -206,7 +160,7 @@
               <p>Visão resumida dos hospitais monitorados, alertas críticos e chamados em aberto.</p>
             </div>
             <div class="relatorio-actions">
-              <button type="button" class="btn-secondary" id="btn-exportar-csv">Exportar CSV</button>
+              <button type="button" class="btn-primary" id="btn-exportar-pdf">Exportar PDF</button>
             </div>
           </div>
 
@@ -367,6 +321,29 @@
             <tr><td colspan="5" class="table-empty">Carregando...</td></tr>
           </tbody>
         </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL DE EXPORTAÇÃO DE PDF ===================== -->
+  <div id="modal-exportar-pdf" class="daniel-modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="modal-pdf-titulo">
+    <div class="daniel-modal-card daniel-modal-sm">
+      <div class="daniel-modal-header">
+        <div>
+          <h2 id="modal-pdf-titulo">Exportar Relatório Executivo (PDF)</h2>
+          <small>Escolha como deseja receber o relatório consolidado dos Hospitais Monitorados.</small>
+        </div>
+        <button type="button" class="daniel-modal-close" id="btn-fechar-modal-pdf" aria-label="Fechar modal">&times;</button>
+      </div>
+
+      <div class="daniel-modal-body">
+        <p>Você pode baixar o arquivo <strong>relatorio-admin.pdf</strong> diretamente na sua máquina ou enviar uma cópia para o canal <strong>#relatorios-admin</strong> no Slack.</p>
+        <div id="modal-pdf-feedback" class="feedback-box" style="display: none;"></div>
+      </div>
+
+      <div class="daniel-modal-footer">
+        <button type="button" class="btn-secondary" id="btn-pdf-slack">Enviar para o Slack</button>
+        <button type="button" class="btn-primary" id="btn-pdf-baixar">Baixar na máquina</button>
       </div>
     </div>
   </div>

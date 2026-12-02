@@ -15,11 +15,15 @@
 }
 
 /* --------------------------------------------------------------------------
-   Grade Central 2x2 (Linha + Saúde Global | Ranking + Rosca)
+   Linha de 3 KPIs e Grade Central 2x2
    -------------------------------------------------------------------------- */
+.daniel-kpi-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .daniel-charts-grid {
   display: grid;
-  grid-template-columns: 1.55fr 1fr;
+  grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 1fr;
   gap: 14px;
   flex: 1;
@@ -32,23 +36,22 @@
   flex-shrink: 1;
 }
 
-.daniel-main-chart-card {
+.daniel-card-tl {
   grid-column: 1;
   grid-row: 1;
 }
 
-.daniel-health-card {
+.daniel-card-tr {
   grid-column: 2;
   grid-row: 1;
-  justify-content: space-between;
 }
 
-.daniel-ranking-card {
+.daniel-card-bl {
   grid-column: 1;
   grid-row: 2;
 }
 
-.daniel-donut-card {
+.daniel-card-br {
   grid-column: 2;
   grid-row: 2;
 }
@@ -62,29 +65,6 @@
   width: 100%;
   flex: 1;
   min-height: 0;
-}
-
-.daniel-gauge-wrapper {
-  padding: 2px 0;
-}
-
-.daniel-gauge-wrapper .gauge-score {
-  font-size: 34px;
-}
-
-.daniel-health-card .health-status-list {
-  gap: 6px;
-}
-
-.daniel-health-card .status-item {
-  padding: 7px 10px;
-  font-size: 12.5px;
-}
-
-.daniel-donut-layout {
-  flex: 1;
-  min-height: 0;
-  align-items: center;
 }
 
 .hospital-card {
@@ -361,12 +341,6 @@
   border: 1px solid #fecaca;
 }
 
-.status-pill.failed {
-  background-color: #fef2f2;
-  color: #dc2626;
-  border: 1px solid #fecaca;
-}
-
 .status-pill.canceled {
   background-color: #f1f5f9;
   color: #64748b;
@@ -396,20 +370,49 @@
   gap: 10px;
 }
 
+.daniel-modal-sm {
+  max-width: 480px;
+}
+
+.daniel-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #334155;
+}
+
+.daniel-modal-body p {
+  margin: 0;
+}
+
+.daniel-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(39, 62, 99, 0.12);
+}
+
 /* --------------------------------------------------------------------------
    Responsividade
    -------------------------------------------------------------------------- */
 @media (max-width: 1100px) {
+  .daniel-kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
   .daniel-charts-grid {
     grid-template-columns: 1fr;
     grid-template-rows: auto;
     flex: none;
   }
 
-  .daniel-main-chart-card,
-  .daniel-health-card,
-  .daniel-ranking-card,
-  .daniel-donut-card {
+  .daniel-card-tl,
+  .daniel-card-tr,
+  .daniel-card-bl,
+  .daniel-card-br {
     grid-column: 1;
     grid-row: auto;
   }
@@ -424,5 +427,11 @@
 
   .audit-search-input {
     width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .daniel-kpi-grid {
+    grid-template-columns: 1fr;
   }
 }
