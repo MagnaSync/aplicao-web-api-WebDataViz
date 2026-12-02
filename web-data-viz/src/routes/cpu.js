@@ -35,4 +35,8 @@ router.get("/alertasPorDia/:id_equipamento", function (req, res){
     cpuController.alertasPorDia(req, res);
 })
 
+router.post("/gerarRelatorio/:id_equipamento", function (req, res){
+    cpuController.gerarRelatorio(req, res);
+});
+
 module.exports = router;
