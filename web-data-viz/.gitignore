@@ -4,7 +4,6 @@ package-lock.json
 
 .github
 .env.dev
-.env
 
 # Artefatos Python / relatórios gerados localmente
 monitoramento-python-hardware/__pycache__/
