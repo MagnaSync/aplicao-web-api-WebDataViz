@@ -104,6 +104,34 @@ function trafegoRede(req, res) {
 
 
 
+function listarServidores(req, res) {
+    visaoGeralModel.listarServidores()
+        .then(function (resultado) {
+            res.json(resultado);
+        })
+        .catch(function (erro) {
+            console.log(erro);
+            res.status(500).json(erro.sqlMessage || { erro: "Erro ao listar servidores." });
+        });
+}
+
+function alertasPorComponente(req, res) {
+    const id_equipamento = Number(req.params.id_equipamento);
+
+    if (!Number.isSafeInteger(id_equipamento) || id_equipamento <= 0) {
+        return res.status(400).json({ erro: "ID inválido" });
+    }
+
+    visaoGeralModel.alertasPorComponente(id_equipamento)
+        .then(function (resultado) {
+            res.json(resultado);
+        })
+        .catch(function (erro) {
+            console.log(erro);
+            res.status(500).json(erro.sqlMessage || { erro: "Erro ao buscar alertas por componente." });
+        });
+}
+
 function gerarRelatorio(req, res) {
     const id_equipamento = Number(req.params.id_equipamento);
     if (!Number.isSafeInteger(id_equipamento) || id_equipamento <= 0) {
@@ -120,6 +148,8 @@ function gerarRelatorio(req, res) {
 }
 
 module.exports = {
+    listarServidores,
+    alertasPorComponente,
     gerarRelatorio,
     ultimoIncidente,
     qtdAlertas,

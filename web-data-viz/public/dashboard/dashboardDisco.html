@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="../css/dashboardDisco.css" />
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="../js/permissoesDashboard.js" defer></script>
     <script src="../js/dashboardDisco.js" defer></script>
 </head>
 
@@ -144,9 +145,9 @@
             <nav class="sidebar-nav" aria-label="Navegação do Dashboard">
                 <a href="dashboard.html#overview" class="nav-link">Visão Geral</a>
                 <a href="dashboardCpu.html" class="nav-link">Visão CPU</a>
-                <a href="dashboardDisco.html" class="nav-link active">Armazenamento DICOM</a>
-                <a href="dashboard.html#relatorio" class="nav-link">Relatório</a>
-                <a href="dashboard.html#suporte" class="nav-link">Suporte</a>
+                <a href="dashboardpedro.html" class="nav-link">Visão RAM</a>
+                <a href="dashboard-rede.html" class="nav-link">Visão Rede</a>
+                <a href="dashboardDisco.html" class="nav-link active" aria-current="page">Armazenamento DICOM</a>
                 <a href="dashboard.html#cadastro" class="nav-link">Cadastro</a>
             </nav>
 
@@ -207,8 +208,8 @@
                                 </select>
                             </div>
 
-                            <button type="button" class="btn-relatorio-servidor" onclick="abrirModalRelatorio()">
-                                Relatório servidor
+                            <button type="button" class="topbar-button btn-gerar-relatorio" onclick="abrirModalRelatorio()">
+                                Gerar relatório
                             </button>
                         </div>
                     </header>

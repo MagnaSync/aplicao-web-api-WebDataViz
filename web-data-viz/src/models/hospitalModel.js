@@ -3,7 +3,7 @@ var database = require("../database/config");
 function cadastrar(nome, cnpj, telefone, email, cep, numero) {
     console.log("ACESSEI O HOSPITAL MODEL - function cadastrar():", nome, cnpj, telefone, email, cep, numero);
     var instrucaoSql = `
-        INSERT INTO hospital (nome, cnpj, telefone, email, cep, numero) VALUES ('${nome}', '${cnpj}', '${telefone}', '${email}', '${cep}', '${numero}');
+        INSERT INTO hospital (nome, cnpj, telefone, email) VALUES ('${nome}', '${cnpj}', '${telefone}', '${email}');
     `;
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
     return database.executar(instrucaoSql);
@@ -12,7 +12,7 @@ function cadastrar(nome, cnpj, telefone, email, cep, numero) {
 function listar() {
     console.log("ACESSEI O HOSPITAL MODEL - function listar()");
     var instrucaoSql = `
-        SELECT id, nome, cnpj, telefone, email, cep, numero 
+        SELECT id, nome, cnpj, telefone, email 
         FROM hospital 
         WHERE id != 1;
     `;
@@ -25,7 +25,7 @@ function editar(id, nome, cnpj, telefone, email, cep, numero) {
     var instrucaoSql = `
         UPDATE hospital 
         SET nome = '${nome}', cnpj = '${cnpj}', telefone = '${telefone}', 
-            email = '${email}', cep = '${cep}', numero = '${numero}'
+            email = '${email}'
         WHERE id = ${id};
     `;
     console.log("Executando a instrução SQL: \n" + instrucaoSql);

@@ -9,9 +9,7 @@ CREATE TABLE hospital (
     nome VARCHAR(150) NOT NULL,
     cnpj CHAR(14) NOT NULL,
     telefone VARCHAR(20) NOT NULL,
-    email VARCHAR(150) NOT NULL,
-    cep CHAR(8) NULL,
-    numero VARCHAR(45) NULL
+    email VARCHAR(150) NOT NULL
 );
 
 CREATE TABLE endereco (

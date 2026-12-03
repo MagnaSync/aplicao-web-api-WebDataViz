@@ -206,7 +206,63 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // A distribuição de alertas ainda não possui uma rota própria.
+  // Gráfico Donut de Alertas Enviados (Chart.js)
+  const donutCanvas = document.getElementById('chartAlertasDonut');
+  let donutChart = null;
+  if (donutCanvas && typeof Chart !== 'undefined') {
+    donutChart = new Chart(donutCanvas.getContext('2d'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Processador', 'Memória RAM', 'Disco', 'Rede'],
+        datasets: [{
+          data: [0, 0, 0, 0],
+          backgroundColor: ['#1A4A87', '#f59e0b', '#10b981', '#dc2626'],
+          borderColor: '#ffffff',
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '68%',
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+
+  function renderDonutAlertas(lista) {
+    const totais = { Processador: 0, Ram: 0, Disco: 0, Rede: 0 };
+    if (Array.isArray(lista)) {
+      for (const item of lista) {
+        const comp = String(item.componente || '');
+        const qtd = Number(item.qtd || 0);
+        if (comp === 'Processador') totais.Processador += qtd;
+        else if (comp === 'Ram') totais.Ram += qtd;
+        else if (comp === 'Disco') totais.Disco += qtd;
+        else if (comp.startsWith('Rede')) totais.Rede += qtd;
+      }
+    }
+
+    const itensDonut = [
+      { label: 'Processador', valor: totais.Processador, cor: '#1A4A87' },
+      { label: 'Memória RAM', valor: totais.Ram, cor: '#f59e0b' },
+      { label: 'Disco', valor: totais.Disco, cor: '#10b981' },
+      { label: 'Rede', valor: totais.Rede, cor: '#dc2626' }
+    ];
+
+    const donutLegend = document.getElementById('donut-legend');
+    if (donutLegend) {
+      donutLegend.innerHTML = itensDonut
+        .map(item => `<li><span><i style="background:${item.cor}"></i>${item.label}</span><b>${item.valor}</b></li>`)
+        .join('');
+    }
+
+    if (donutChart) {
+      donutChart.data.datasets[0].data = itensDonut.map(i => i.valor);
+      donutChart.update('none');
+    }
+  }
+
   const unitSelector = document.getElementById('unit-selector');
   let requisicao = 0;
   let ocupado = false;
@@ -243,19 +299,47 @@ document.addEventListener('DOMContentLoaded', () => {
     classe(`kpi-${nome}-badge`, status.badgeClass);
     return status;
   }
+
+  async function carregarServidores() {
+    if (!unitSelector) return false;
+    try {
+      const resposta = await fetch('/visaoGeral/servidores');
+      if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
+      const lista = await resposta.json();
+      unitSelector.replaceChildren();
+
+      if (!Array.isArray(lista) || lista.length === 0) {
+        unitSelector.add(new Option('Nenhum servidor cadastrado', ''));
+        const titulo = document.querySelector('.unit-badge strong');
+        if (titulo) titulo.textContent = 'Nenhum servidor cadastrado';
+        return false;
+      }
+
+      for (const srv of lista) {
+        unitSelector.add(new Option(srv.nome, String(srv.id)));
+      }
+      return true;
+    } catch (erro) {
+      console.error('Erro ao carregar servidores:', erro);
+      unitSelector.replaceChildren(new Option('Erro ao carregar servidores', ''));
+      return false;
+    }
+  }
+
   async function sincronizarServidorInicial() {
-    if (typeof USAR_SIMULACAO_VISUAL !== 'undefined' && USAR_SIMULACAO_VISUAL) return;
-    if (!unitSelector) return;
+    if (!unitSelector || !unitSelector.value) return;
     const selecionado = unitSelector.value;
     const id = Number(selecionado.replace('pacs-', ''));
     const token = ++requisicao;
     if (!Number.isSafeInteger(id) || id <= 0) return;
     ocupado = true;
     const titulo = document.querySelector('.unit-badge strong');
-    if (titulo) titulo.textContent = unitSelector.options[unitSelector.selectedIndex].text;
+    if (titulo && unitSelector.selectedIndex >= 0) {
+      titulo.textContent = unitSelector.options[unitSelector.selectedIndex].text;
+    }
     try {
-      const [incidentes, alertas, cpuDados, ramDados, discoDados, redeDados] = await Promise.all(
-        ['ultimoIncidente', 'qtdAlertas', 'usoCpu', 'usoRam', 'usoDisco', 'trafegoRede'].map(rota => buscar(rota, id))
+      const [incidentes, alertas, cpuDados, ramDados, discoDados, redeDados, alertasComp] = await Promise.all(
+        ['ultimoIncidente', 'qtdAlertas', 'usoCpu', 'usoRam', 'usoDisco', 'trafegoRede', 'alertasPorComponente'].map(rota => buscar(rota, id))
       );
       if (token !== requisicao) return;
       const incidente = incidentes?.[0];
@@ -264,6 +348,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const total = alertas?.[0]?.Total_Alertas ?? '--';
       texto('live-timer', total);
       texto('donut-total', total);
+      renderDonutAlertas(alertasComp);
       const cpu = valor(cpuDados), ram = valor(ramDados), disco = valor(discoDados), rede = valor(redeDados);
       renderMetrica('cpu', cpu, classificarCpu);
       renderMetrica('ram', ram, classificarRam);
@@ -282,67 +367,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     } finally { if (token === requisicao) ocupado = false; }
   }
-  // === INÍCIO SIMULAÇÃO TEMPORÁRIA (REMOVER ANTES DE SUBIR) ===
-  const USAR_SIMULACAO_VISUAL = true;
-  function aplicarSimulacaoVisual() {
-    texto('kpi-ultimo-incidente', '01/12/2026');
-    texto('kpi-incidente-componente', 'PROCESSADOR');
-    texto('live-timer', '12');
-    texto('donut-total', '12');
-
-    renderMetrica('cpu', 64.2, classificarCpu);
-    renderMetrica('ram', 78.5, classificarRam);
-    renderMetrica('disco', 71.0, classificarDisco);
-    texto('kpi-rede-val', '42.80 MB/s');
-    texto('kpi-rede-badge', 'Download');
-    classe('kpi-rede-badge', 'kpi-badge normal');
-
-    if (performanceChart) {
-      performanceChart.data.labels = ['14:18', '14:19', '14:20', '14:21', '14:22', '14:23', '14:24', '14:25', '14:26', '14:27', '14:28', '14:29'];
-      performanceChart.data.datasets[0].data = [54, 58, 62, 69, 74, 71, 66, 63, 68, 72, 67, 64.2];
-      performanceChart.data.datasets[1].data = [68, 70, 71, 73, 75, 76, 77, 76, 78, 79, 78, 78.5];
-      performanceChart.data.datasets[2].data = [69, 69, 70, 70, 70, 70.5, 70.5, 70.8, 70.8, 71, 71, 71.0];
-      performanceChart.update('none');
-    }
-
-    const donutCanvas = document.getElementById('chartAlertasDonut');
-    const donutLegend = document.getElementById('donut-legend');
-    const itensDonut = [
-      { label: 'Processador', valor: 5, cor: '#1A4A87' },
-      { label: 'Memória RAM', valor: 3, cor: '#f59e0b' },
-      { label: 'Disco', valor: 2, cor: '#10b981' },
-      { label: 'Rede', valor: 2, cor: '#dc2626' }
-    ];
-
-    if (donutLegend) {
-      donutLegend.innerHTML = itensDonut
-        .map(item => `<li><span><i style="background:${item.cor}"></i>${item.label}</span><b>${item.valor}</b></li>`)
-        .join('');
-    }
-
-    if (donutCanvas) {
-      new Chart(donutCanvas.getContext('2d'), {
-        type: 'doughnut',
-        data: {
-          labels: itensDonut.map(i => i.label),
-          datasets: [{
-            data: itensDonut.map(i => i.valor),
-            backgroundColor: itensDonut.map(i => i.cor),
-            borderColor: '#ffffff',
-            borderWidth: 2
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '68%',
-          plugins: { legend: { display: false } }
-        }
-      });
-    }
-  }
-  aplicarSimulacaoVisual();
-  // === FIM SIMULAÇÃO TEMPORÁRIA ===
 
   if (unitSelector) unitSelector.addEventListener('change', sincronizarServidorInicial);
 
@@ -366,9 +390,12 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   atualizarPerfilSidebar();
-  sincronizarServidorInicial();
-
-  setInterval(() => { if (!ocupado) sincronizarServidorInicial(); }, INTERVALO_MS);
+  (async () => {
+    if (await carregarServidores()) {
+      await sincronizarServidorInicial();
+      setInterval(() => { if (!ocupado) sincronizarServidorInicial(); }, INTERVALO_MS);
+    }
+  })();
 
   // =========================================================================
   // NAVEGAÇÃO ENTRE VISÕES DO DASHBOARD (#overview, #cadastro, #relatorio, #suporte)
