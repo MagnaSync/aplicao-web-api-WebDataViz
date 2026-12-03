@@ -244,6 +244,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return status;
   }
   async function sincronizarServidorInicial() {
+    if (typeof USAR_SIMULACAO_VISUAL !== 'undefined' && USAR_SIMULACAO_VISUAL) return;
     if (!unitSelector) return;
     const selecionado = unitSelector.value;
     const id = Number(selecionado.replace('pacs-', ''));
@@ -264,23 +265,12 @@ document.addEventListener('DOMContentLoaded', () => {
       texto('live-timer', total);
       texto('donut-total', total);
       const cpu = valor(cpuDados), ram = valor(ramDados), disco = valor(discoDados), rede = valor(redeDados);
-      const sc = renderMetrica('cpu', cpu, classificarCpu);
-      const sr = renderMetrica('ram', ram, classificarRam);
-      const sd = renderMetrica('disco', disco, classificarDisco);
-      texto('kpi-disco-livre', percentual(disco === null ? null : 100 - disco));
+      renderMetrica('cpu', cpu, classificarCpu);
+      renderMetrica('ram', ram, classificarRam);
+      renderMetrica('disco', disco, classificarDisco);
       texto('kpi-rede-val', rede === null ? '--' : `${rede.toFixed(2)} MB/s`);
       texto('kpi-rede-badge', rede === null ? 'Sem dados' : 'Download');
       classe('kpi-rede-badge', 'kpi-badge normal');
-      texto('health-disco-status', disco === null ? 'Sem dados' : `${sd.texto} (${percentual(disco)} ocupado)`);
-      classe('health-disco-dot', sd.dotClass);
-      const pior = cpu === null || ram === null ? semDados : sc.nivel >= sr.nivel ? sc : sr;
-      texto('health-cpu-ram-status', `CPU ${percentual(cpu)} · RAM ${percentual(ram)} (${pior.texto})`);
-      classe('health-cpu-ram-dot', pior.dotClass);
-      texto('health-rede-status', rede === null ? 'Sem dados' : `${rede.toFixed(2)} MB/s de download`);
-      classe('health-rede-dot', 'status-dot');
-      texto('gauge-score', '--');
-      texto('gauge-label', 'Avaliação parcial');
-      classe('gauge-label', 'gauge-label');
       const pontos = historico[id] ||= {labels: [], cpu: [], ram: [], disco: []};
       pontos.labels.push(formatarHora(new Date()));
       pontos.cpu.push(cpu); pontos.ram.push(ram); pontos.disco.push(disco);
@@ -292,6 +282,68 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     } finally { if (token === requisicao) ocupado = false; }
   }
+  // === INÍCIO SIMULAÇÃO TEMPORÁRIA (REMOVER ANTES DE SUBIR) ===
+  const USAR_SIMULACAO_VISUAL = true;
+  function aplicarSimulacaoVisual() {
+    texto('kpi-ultimo-incidente', '01/12/2026');
+    texto('kpi-incidente-componente', 'PROCESSADOR');
+    texto('live-timer', '12');
+    texto('donut-total', '12');
+
+    renderMetrica('cpu', 64.2, classificarCpu);
+    renderMetrica('ram', 78.5, classificarRam);
+    renderMetrica('disco', 71.0, classificarDisco);
+    texto('kpi-rede-val', '42.80 MB/s');
+    texto('kpi-rede-badge', 'Download');
+    classe('kpi-rede-badge', 'kpi-badge normal');
+
+    if (performanceChart) {
+      performanceChart.data.labels = ['14:18', '14:19', '14:20', '14:21', '14:22', '14:23', '14:24', '14:25', '14:26', '14:27', '14:28', '14:29'];
+      performanceChart.data.datasets[0].data = [54, 58, 62, 69, 74, 71, 66, 63, 68, 72, 67, 64.2];
+      performanceChart.data.datasets[1].data = [68, 70, 71, 73, 75, 76, 77, 76, 78, 79, 78, 78.5];
+      performanceChart.data.datasets[2].data = [69, 69, 70, 70, 70, 70.5, 70.5, 70.8, 70.8, 71, 71, 71.0];
+      performanceChart.update('none');
+    }
+
+    const donutCanvas = document.getElementById('chartAlertasDonut');
+    const donutLegend = document.getElementById('donut-legend');
+    const itensDonut = [
+      { label: 'Processador', valor: 5, cor: '#1A4A87' },
+      { label: 'Memória RAM', valor: 3, cor: '#f59e0b' },
+      { label: 'Disco', valor: 2, cor: '#10b981' },
+      { label: 'Rede', valor: 2, cor: '#dc2626' }
+    ];
+
+    if (donutLegend) {
+      donutLegend.innerHTML = itensDonut
+        .map(item => `<li><span><i style="background:${item.cor}"></i>${item.label}</span><b>${item.valor}</b></li>`)
+        .join('');
+    }
+
+    if (donutCanvas) {
+      new Chart(donutCanvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: itensDonut.map(i => i.label),
+          datasets: [{
+            data: itensDonut.map(i => i.valor),
+            backgroundColor: itensDonut.map(i => i.cor),
+            borderColor: '#ffffff',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '68%',
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+  }
+  aplicarSimulacaoVisual();
+  // === FIM SIMULAÇÃO TEMPORÁRIA ===
+
   if (unitSelector) unitSelector.addEventListener('change', sincronizarServidorInicial);
 
   // Perfil do usuário autenticado no rodapé da barra lateral
