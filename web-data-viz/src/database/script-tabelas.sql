@@ -9,7 +9,9 @@ CREATE TABLE hospital (
     nome VARCHAR(150) NOT NULL,
     cnpj CHAR(14) NOT NULL,
     telefone VARCHAR(20) NOT NULL,
-    email VARCHAR(150) NOT NULL
+    email VARCHAR(150) NOT NULL,
+    cep CHAR(8) NULL,
+    numero VARCHAR(45) NULL
 );
 
 CREATE TABLE endereco (
@@ -150,6 +152,31 @@ CREATE TABLE processo_ram (
     data_hora DATETIME NOT NULL,
     FOREIGN KEY (fkEquipamento) REFERENCES equipamento(id),
     INDEX idx_processo_ram (fkEquipamento, data_hora)
+);
+
+CREATE TABLE relatorio (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    tipo VARCHAR(50) NOT NULL,
+    nome_arquivo VARCHAR(255),
+    arquivo MEDIUMBLOB,
+    tamanho_arquivo INT,
+
+    status ENUM(
+        'PENDENTE',
+        'PROCESSANDO',
+        'CONCLUIDO',
+        'ERRO'
+    ) NOT NULL DEFAULT 'PENDENTE',
+
+    data_solicitacao DATETIME DEFAULT CURRENT_TIMESTAMP,
+    data_conclusao DATETIME,
+    mensagem_erro TEXT,
+
+    fkEquipamento INT NOT NULL,
+
+    FOREIGN KEY (fkEquipamento)
+        REFERENCES equipamento(id)
+        
 );
 
 -- ============================================================
