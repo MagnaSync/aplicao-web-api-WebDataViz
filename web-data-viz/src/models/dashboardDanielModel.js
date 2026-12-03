@@ -69,37 +69,31 @@ function obterMetricasChamados(hospitalId) {
     return database.executar(instrucaoSql);
 }
 
-// Quantidade de chamados abertos por dia nos últimos 7 dias
-function obterChamadosAbertosPorDia(hospitalId) {
+// Contagem diária de chamados nos últimos 7 dias (abertos ou finalizados)
+function contarChamadosPorDia(hospitalId, campoData, condicaoExtra) {
     var filtro = filtroHospitalPorColuna("hospital_id", hospitalId);
     var instrucaoSql = `
         SELECT
-            DATE_FORMAT(data_abertura, '%Y-%m-%d') AS dia_iso,
+            DATE_FORMAT(${campoData}, '%Y-%m-%d') AS dia_iso,
             COUNT(DISTINCT chamado_id) AS qtd
         FROM vw_incidentes
-        WHERE chamado_id IS NOT NULL
-          AND DATE(data_abertura) >= CURDATE() - INTERVAL 6 DAY
+        WHERE ${condicaoExtra}
+          AND DATE(${campoData}) >= CURDATE() - INTERVAL 6 DAY
+          AND DATE(${campoData}) <= CURDATE()
           ${filtro}
-        GROUP BY DATE_FORMAT(data_abertura, '%Y-%m-%d');
+        GROUP BY DATE_FORMAT(${campoData}, '%Y-%m-%d');
     `;
     return database.executar(instrucaoSql);
 }
 
+// Quantidade de chamados abertos por dia nos últimos 7 dias
+function obterChamadosAbertosPorDia(hospitalId) {
+    return contarChamadosPorDia(hospitalId, "data_abertura", "chamado_id IS NOT NULL");
+}
+
 // Quantidade de chamados finalizados por dia nos últimos 7 dias
 function obterChamadosFinalizadosPorDia(hospitalId) {
-    var filtro = filtroHospitalPorColuna("hospital_id", hospitalId);
-    var instrucaoSql = `
-        SELECT
-            DATE_FORMAT(data_fim, '%Y-%m-%d') AS dia_iso,
-            COUNT(DISTINCT chamado_id) AS qtd
-        FROM vw_incidentes
-        WHERE status_chamado = 'Finalizado'
-          AND DATE(data_fim) >= CURDATE() - INTERVAL 6 DAY
-          AND DATE(data_fim) <= CURDATE()
-          ${filtro}
-        GROUP BY DATE_FORMAT(data_fim, '%Y-%m-%d');
-    `;
-    return database.executar(instrucaoSql);
+    return contarChamadosPorDia(hospitalId, "data_fim", "status_chamado = 'Finalizado'");
 }
 
 // Evolução semanal do MTTR nas últimas 4 semanas (Sem 1 = mais antiga, Sem 4 = atual)
