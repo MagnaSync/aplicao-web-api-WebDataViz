@@ -672,8 +672,27 @@ function enviarPdfParaSlack() {
 }
 
 // ============================================================================
-// SEÇÃO 9 — TELA 3: CADASTRO DE HOSPITAL
+// SEÇÃO 9 — TELA 3: CADASTRO, LISTAGEM, EDIÇÃO E EXCLUSÃO DE HOSPITAIS
 // ============================================================================
+var listaHospitaisCrud = [];
+var idHospitalEmEdicao = null;
+
+function escaparHtmlHospital(texto) {
+    return String(texto || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function obterIniciaisHospital(nome) {
+    var partes = String(nome || "").trim().split(/\s+/);
+    if (partes.length === 0 || !partes[0]) return "H";
+    if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+    return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+}
+
 function mostrarFeedbackHospital(texto, tipo) {
     var box = document.getElementById("hospital-feedback");
     if (!box) return;
@@ -683,11 +702,18 @@ function mostrarFeedbackHospital(texto, tipo) {
 }
 
 function limparFormularioHospital() {
+    idHospitalEmEdicao = null;
     var ids = ["hosp-nome", "hosp-cnpj", "hosp-telefone", "hosp-email", "hosp-cep", "hosp-numero", "hosp-representante", "hosp-senha"];
     for (var i = 0; i < ids.length; i++) {
         var campo = document.getElementById(ids[i]);
         if (campo) campo.value = "";
     }
+    var titulo = document.getElementById("titulo-form-hospital");
+    var btn = document.getElementById("btn-cadastrar-hospital");
+    var rowRep = document.getElementById("row-representante-senha");
+    if (titulo) titulo.textContent = "Novo Hospital";
+    if (btn) btn.textContent = "Cadastrar Hospital";
+    if (rowRep) rowRep.style.display = "";
 }
 
 function alternarVisibilidadeSenha() {
@@ -697,6 +723,113 @@ function alternarVisibilidadeSenha() {
     var mostrar = input.type === "password";
     input.type = mostrar ? "text" : "password";
     btn.innerHTML = mostrar ? "&#128584;" : "&#128065;";
+}
+
+function listarHospitaisCrud() {
+    var container = document.getElementById("hospitais-list-container");
+    if (!container) return;
+
+    fetch("/hospital/listar")
+        .then(function (resposta) {
+            if (!resposta.ok) throw new Error("Erro ao listar hospitais.");
+            return resposta.json();
+        })
+        .then(function (hospitais) {
+            listaHospitaisCrud = Array.isArray(hospitais) ? hospitais : [];
+            renderizarHospitaisCrud(listaHospitaisCrud);
+        })
+        .catch(function (erro) {
+            console.error(erro);
+            listaHospitaisCrud = [];
+            renderizarHospitaisCrud([]);
+        });
+}
+
+function renderizarHospitaisCrud(hospitais) {
+    var container = document.getElementById("hospitais-list-container");
+    var badgeTotal = document.getElementById("badge-total-hospitais");
+    if (!container) return;
+
+    if (badgeTotal) {
+        badgeTotal.textContent = hospitais.length + (hospitais.length === 1 ? " hospital" : " hospitais");
+    }
+
+    if (hospitais.length === 0) {
+        container.innerHTML = '<div class="empty-state"><p>Nenhum hospital cadastrado</p></div>';
+        return;
+    }
+
+    var html = "";
+    for (var i = 0; i < hospitais.length; i++) {
+        var hosp = hospitais[i];
+        html += `
+            <div class="funcionario-item">
+                <div class="funcionario-item-left">
+                    <div class="funcionario-avatar">${escaparHtmlHospital(obterIniciaisHospital(hosp.nome))}</div>
+                    <div class="funcionario-info">
+                        <span class="funcionario-nome">${escaparHtmlHospital(hosp.nome)}</span>
+                        <div class="funcionario-meta">
+                            <span class="funcionario-email">CNPJ: ${escaparHtmlHospital(hosp.cnpj)} &bull; ${escaparHtmlHospital(hosp.email)}</span>
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <button type="button" class="btn-toggle-eye btn-editar-hospital" data-id="${hosp.id}" style="position: static;" title="Editar hospital">&#9998;</button>
+                    <button type="button" class="btn-toggle-eye btn-deletar-hospital" data-id="${hosp.id}" style="position: static; color: #e11d48;" title="Excluir hospital">&#128465;</button>
+                </div>
+            </div>
+        `;
+    }
+    container.innerHTML = html;
+}
+
+function prepararEdicaoHospital(id) {
+    var hosp = null;
+    for (var i = 0; i < listaHospitaisCrud.length; i++) {
+        if (Number(listaHospitaisCrud[i].id) === Number(id)) {
+            hosp = listaHospitaisCrud[i];
+            break;
+        }
+    }
+    if (!hosp) return;
+
+    idHospitalEmEdicao = hosp.id;
+    document.getElementById("hosp-nome").value = hosp.nome || "";
+    document.getElementById("hosp-cnpj").value = hosp.cnpj || "";
+    document.getElementById("hosp-telefone").value = hosp.telefone || "";
+    document.getElementById("hosp-email").value = hosp.email || "";
+    document.getElementById("hosp-cep").value = hosp.cep || "";
+    document.getElementById("hosp-numero").value = hosp.numero || "";
+
+    var titulo = document.getElementById("titulo-form-hospital");
+    var btn = document.getElementById("btn-cadastrar-hospital");
+    var rowRep = document.getElementById("row-representante-senha");
+    if (titulo) titulo.textContent = "Editar Hospital";
+    if (btn) btn.textContent = "Salvar Alterações";
+    if (rowRep) rowRep.style.display = "none";
+    document.getElementById("hosp-nome").focus();
+}
+
+function deletarHospital(id, nome) {
+    if (!confirm('Deseja realmente excluir o hospital "' + nome + '"?')) return;
+
+    fetch(`/hospital/deletar/${id}`, { method: "DELETE" })
+        .then(function (resposta) {
+            if (resposta.ok) {
+                if (Number(idHospitalEmEdicao) === Number(id)) limparFormularioHospital();
+                mostrarFeedbackHospital("Hospital excluído com sucesso!", "success");
+                listarHospitaisCrud();
+                carregarDashboard();
+            } else if (resposta.status === 409) {
+                mostrarFeedbackHospital("Não é possível excluir: há funcionários ou equipamentos vinculados a este hospital.", "error");
+            } else {
+                throw new Error("Não foi possível excluir o hospital.");
+            }
+        })
+        .catch(function (erro) {
+            console.error(erro);
+            mostrarFeedbackHospital(erro.message || "Não foi possível excluir o hospital.", "error");
+        });
 }
 
 function cadastrarHospital() {
@@ -709,10 +842,34 @@ function cadastrarHospital() {
     var representante = document.getElementById("hosp-representante").value.trim();
     var senha = document.getElementById("hosp-senha").value;
 
-    if (!nome || !cnpj || !telefone || !email || !cep || !numero || !representante || !senha) return mostrarFeedbackHospital("Preencha todos os campos obrigatórios.", "error");
+    if (!nome || !cnpj || !telefone || !email || !cep || !numero) {
+        return mostrarFeedbackHospital("Preencha todos os campos obrigatórios.", "error");
+    }
     if (cnpj.length != 14 || isNaN(cnpj)) return mostrarFeedbackHospital("CNPJ inválido: digite os 14 números.", "error");
     if (!email.includes("@")) return mostrarFeedbackHospital("Informe um e-mail válido.", "error");
     if (cep.length != 8 || isNaN(cep)) return mostrarFeedbackHospital("CEP inválido: digite os 8 números.", "error");
+
+    if (idHospitalEmEdicao) {
+        fetch(`/hospital/editar/${idHospitalEmEdicao}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ nomeServer: nome, cnpjServer: cnpj, telefoneServer: telefone, emailServer: email, cepServer: cep, numeroServer: numero })
+        })
+            .then(function (resposta) {
+                if (!resposta.ok) throw new Error("Erro ao atualizar hospital.");
+                limparFormularioHospital();
+                mostrarFeedbackHospital("Hospital atualizado com sucesso!", "success");
+                listarHospitaisCrud();
+                carregarDashboard();
+            })
+            .catch(function (erro) {
+                console.error(erro);
+                mostrarFeedbackHospital(erro.message || "Não foi possível atualizar o hospital.", "error");
+            });
+        return;
+    }
+
+    if (!representante || !senha) return mostrarFeedbackHospital("Preencha todos os campos obrigatórios.", "error");
     if (senha.length < 6) return mostrarFeedbackHospital("A senha deve ter no mínimo 6 caracteres.", "error");
 
     fetch("/hospital/cadastrarHospital", {
@@ -735,6 +892,7 @@ function cadastrarHospital() {
             if (!respUsuario.ok) throw new Error("Hospital cadastrado, mas houve erro ao vincular o representante.");
             limparFormularioHospital();
             mostrarFeedbackHospital("Hospital e representante cadastrados com sucesso!", "success");
+            listarHospitaisCrud();
             carregarDashboard();
         })
         .catch(function (erro) {
@@ -782,10 +940,33 @@ function iniciarDashboard() {
     document.getElementById("toggle-hosp-senha").addEventListener("click", alternarVisibilidadeSenha);
     document.getElementById("btn-cadastrar-hospital").addEventListener("click", cadastrarHospital);
     document.getElementById("btn-limpar-hospital").addEventListener("click", limparFormularioHospital);
+    var listaHospContainer = document.getElementById("hospitais-list-container");
+    if (listaHospContainer) {
+        listaHospContainer.addEventListener("click", function (e) {
+            var btnEditar = e.target.closest(".btn-editar-hospital");
+            if (btnEditar) {
+                prepararEdicaoHospital(btnEditar.getAttribute("data-id"));
+                return;
+            }
+            var btnDeletar = e.target.closest(".btn-deletar-hospital");
+            if (btnDeletar) {
+                var idDel = btnDeletar.getAttribute("data-id");
+                var hosp = null;
+                for (var j = 0; j < listaHospitaisCrud.length; j++) {
+                    if (Number(listaHospitaisCrud[j].id) === Number(idDel)) {
+                        hosp = listaHospitaisCrud[j];
+                        break;
+                    }
+                }
+                deletarHospital(idDel, hosp ? hosp.nome : "");
+            }
+        });
+    }
 
     atualizarPerfilSidebar();
     trocarTela(window.location.hash.replace("#", ""));
     carregarDashboard();
+    listarHospitaisCrud();
     setInterval(carregarDashboard, 5000);
 }
 

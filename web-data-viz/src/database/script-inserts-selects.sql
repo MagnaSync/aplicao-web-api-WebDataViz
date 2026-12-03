@@ -1,44 +1,170 @@
--- ============================================================================
--- MagnaSync — Dados de demonstração e Views da Dashboard Executiva (Daniel)
--- Execute depois de rodar o script oficial magnasync_script.sql (em um banco limpo).
--- ============================================================================
+-- Arquivo de carga inicial, dados de demonstração e consultas do MagnaSync (MySQL).
+-- Execute após rodar script-tabelas.sql em um banco limpo.
+
 USE magnasync;
 
--- 1. Componentes monitorados complementares ao script oficial (1 a 5 já são de Rede)
+-- ============================================================
+-- INSERTS BASE DO SISTEMA
+-- ============================================================
+
+INSERT INTO status_chamado (descricao) VALUES
+('Aberto'),
+('Em Andamento'),
+('Finalizado'),
+('Cancelado');
+
+INSERT INTO unidade (medida) VALUES
+('GB'),
+('MB'),
+('TB'),
+('NucleosFisicos'),
+('NucleosLogicos'),
+('%'),
+('Mhz'),
+('MB/s'),
+('ms');
+
+INSERT INTO tipoComponente (tipo) VALUES
+('Ram'),
+('Disco'),
+('Processador'),
+('Rede - Download'),
+('Rede - Upload'),
+('Rede - Latência'),
+('Rede - Download (%)'),
+('Rede - Upload (%)');
+
+-- Componentes de rede (IDs 1 a 5; valor fica NULL; fkTipo e fkUnidade vêm das tabelas acima)
+INSERT INTO componente (fkTipo, fkUnidade) VALUES
+(
+    (SELECT id FROM tipoComponente WHERE tipo = 'Rede - Download'),
+    (SELECT id FROM unidade WHERE medida = 'MB/s')
+),
+(
+    (SELECT id FROM tipoComponente WHERE tipo = 'Rede - Upload'),
+    (SELECT id FROM unidade WHERE medida = 'MB/s')
+),
+(
+    (SELECT id FROM tipoComponente WHERE tipo = 'Rede - Latência'),
+    (SELECT id FROM unidade WHERE medida = 'ms')
+),
+(
+    (SELECT id FROM tipoComponente WHERE tipo = 'Rede - Download (%)'),
+    (SELECT id FROM unidade WHERE medida = '%')
+),
+(
+    (SELECT id FROM tipoComponente WHERE tipo = 'Rede - Upload (%)'),
+    (SELECT id FROM unidade WHERE medida = '%')
+);
+
+-- Componentes monitorados complementares (IDs 6 a 8: CPU %, RAM %, Disco %)
 INSERT INTO componente (id, valor, fkTipo, fkUnidade) VALUES
 (6, NULL, 3, 6),
 (7, NULL, 1, 6),
 (8, NULL, 2, 6);
 
--- 2. Hospitais clientes (IDs 1 e 2 já existem no script oficial)
-INSERT INTO hospital (id, nome, cnpj, telefone, email) VALUES
-(3, 'Hospital Albert Einstein',   '60765823000130', '(11) 2151-1233', 'ti.pacs@einstein.br'),
-(4, 'Hospital Sírio-Libanês',     '61590410000124', '(11) 3394-5000', 'infra@hsl.org.br'),
-(5, 'Hospital Santa Catarina',    '60922168000186', '(11) 3016-4133', 'suporte.dicom@hsc.org.br'),
-(6, 'Hospital São Luiz Rede DOr', '06047087000139', '(11) 3040-1100', 'noc@rededor.com.br'),
-(7, 'Hospital Oswaldo Cruz',      '60726502000189', '(11) 3549-1000', 'pacs.admin@haoc.com.br'),
-(8, 'Hospital Das Dores',         '01234567891011', '(11) 11111-1111', 'hospitaldasdores@gmail.com');
+-- Comandos de monitoramento de cada tipo (menu do Python)
+-- Colunas de comandos: fkTipo, biblioteca, comando, descricao
+INSERT INTO comandos (fkTipo, biblioteca, comando, descricao) VALUES
+(1, 'psutil', 'virtual_memory.percent', 'Percentual de uso'),
+(1, 'psutil', 'virtual_memory.total', 'Total'),
+(1, 'psutil', 'virtual_memory.available', 'Disponível'),
+(2, 'psutil', 'disk_usage.percent', 'Percentual de uso'),
+(2, 'psutil', 'disk_usage.total', 'Total'),
+(2, 'psutil', 'disk_usage.free', 'Disponível'),
+(3, 'psutil', 'cpu_percent', 'Percentual de uso'),
+(3, 'psutil', 'cpu_freq', 'Frequência atual'),
+(3, 'psutil', 'cpu_count', 'Núcleos lógicos');
 
--- 3. Servidores PACS (equipamentos) de cada hospital cliente
-INSERT INTO equipamento (id, fabricante, mac_adress, hospital_id) VALUES
-(1,  'GE Centricity PACS-01',      '00:1B:44:11:3A:01', 3),
-(2,  'GE Centricity PACS-02',      '00:1B:44:11:3A:02', 3),
-(3,  'Dell PowerEdge R750-DICOM',  '00:1B:44:11:3A:03', 3),
-(4,  'HPE ProLiant DL380-Archive', '00:1B:44:11:3A:04', 3),
-(5,  'GE PACS Storage-SL1',        '00:1B:44:22:4B:01', 4),
-(6,  'Philips IntelliSpace-SL2',   '00:1B:44:22:4B:02', 4),
-(7,  'Dell PowerEdge PACS-SL3',    '00:1B:44:22:4B:03', 4),
-(8,  'GE Centricity PACS-SC1',     '00:1B:44:33:5C:01', 5),
-(9,  'Lenovo ThinkSystem SR650',   '00:1B:44:33:5C:02', 5),
-(10, 'Dell PACS Backup-SC3',       '00:1B:44:33:5C:03', 5),
-(11, 'GE PACS Central-RD1',        '00:1B:44:44:6D:01', 6),
-(12, 'HPE ProLiant PACS-RD2',      '00:1B:44:44:6D:02', 6),
-(13, 'GE Centricity PACS-OC1',     '00:1B:44:55:7E:01', 7),
-(14, 'Dell PACS Index-OC2',        '00:1B:44:55:7E:02', 7),
-(15, 'GE PACS Legado-HD1',         '00:1B:44:66:8F:01', 8),
-(16, 'GE Centricity PACS-HC1',     '00:1B:44:77:9A:01', 2);
+INSERT INTO cargo (funcao) VALUES
+('Gerente'),
+('Analista'),
+('Administração');
 
--- 4. Parâmetros de monitoramento (a tabela leitura exige esse cadastro antes)
+-- Hospitais base (IDs 1 e 2)
+INSERT INTO hospital (nome, cnpj, telefone, email, cep, numero) VALUES
+('Hospital_MagnaSync', '00000000000000', '1100000000', 'magnasync@hospital.com', '00000000', '100'),
+('Hospital_das_Clinicas', '10000000000011', '1110000000', 'hospitaldasclinicas@hospital.com', '00000090', '101');
+
+-- Endereços base
+INSERT INTO endereco (cep, logradouro, numero, complemento) VALUES
+('00000000', 'Rua MagnaSync', '100', 'Sala 1'),
+('00000090', 'Avenida das Clínicas', '101', NULL);
+
+INSERT INTO categoria_alerta (classificacao) VALUES
+('Atenção'),
+('Crítico'),
+('Bloqueio');
+
+-- Funcionários iniciais (senha usa o valor padrão '1234')
+INSERT INTO funcionario (nome, hospital_id, cargo_id) VALUES
+(
+    'Carlos Magno',
+    (SELECT id FROM hospital WHERE nome = 'Hospital_MagnaSync'),
+    (SELECT id FROM cargo WHERE funcao = 'Administração')
+),
+(
+    'Bianca Silva',
+    (SELECT id FROM hospital WHERE nome = 'Hospital_das_Clinicas'),
+    (SELECT id FROM cargo WHERE funcao = 'Gerente')
+),
+(
+    'Bernardo Lopes',
+    (SELECT id FROM hospital WHERE nome = 'Hospital_das_Clinicas'),
+    (SELECT id FROM cargo WHERE funcao = 'Analista')
+);
+
+-- Contatos iniciais
+INSERT INTO contato (telefone, email, fkFuncionario) VALUES
+(
+    '11999990001',
+    'carlosmagno@magnasync.com',
+    (SELECT id FROM funcionario WHERE nome = 'Carlos Magno')
+),
+(
+    '11999990002',
+    'bianca@hospital.com',
+    (SELECT id FROM funcionario WHERE nome = 'Bianca Silva')
+),
+(
+    '11999990002',
+    'bernardo.analista@magnasync.com',
+    (SELECT id FROM funcionario WHERE nome = 'Bernardo Lopes')
+);
+
+-- ============================================================
+-- DADOS DE DEMONSTRAÇÃO (HOSPITAIS, PACS, LEITURAS, ALERTAS, CHAMADOS)
+-- ============================================================
+
+-- Hospitais clientes (IDs 3 a 8)
+INSERT INTO hospital (id, nome, cnpj, telefone, email, cep, numero) VALUES
+(3, 'Hospital Albert Einstein',   '60765823000130', '(11) 2151-1233', 'ti.pacs@einstein.br',     '05652900', '627'),
+(4, 'Hospital Sírio-Libanês',     '61590410000124', '(11) 3394-5000', 'infra@hsl.org.br',        '01308050', '91'),
+(5, 'Hospital Santa Catarina',    '60922168000186', '(11) 3016-4133', 'suporte.dicom@hsc.org.br','01310200', '200'),
+(6, 'Hospital São Luiz Rede DOr', '06047087000139', '(11) 3040-1100', 'noc@rededor.com.br',      '04506000', '252'),
+(7, 'Hospital Oswaldo Cruz',      '60726502000189', '(11) 3549-1000', 'pacs.admin@haoc.com.br',  '01323001', '327'),
+(8, 'Hospital Das Dores',         '01234567891011', '(11) 11111-1111', 'hospitaldasdores@gmail.com', '01001000', '50');
+
+-- Servidores PACS (equipamentos) de cada hospital cliente
+INSERT INTO equipamento (id, nome, fabricante, mac_adress, hospital_id) VALUES
+(1,  'PACS-Einstein-01',    'GE Centricity PACS-01',      '00:1B:44:11:3A:01', 3),
+(2,  'PACS-Einstein-02',    'GE Centricity PACS-02',      '00:1B:44:11:3A:02', 3),
+(3,  'DICOM-Einstein-03',   'Dell PowerEdge R750-DICOM',  '00:1B:44:11:3A:03', 3),
+(4,  'Archive-Einstein-04', 'HPE ProLiant DL380-Archive', '00:1B:44:11:3A:04', 3),
+(5,  'PACS-Sirio-01',       'GE PACS Storage-SL1',        '00:1B:44:22:4B:01', 4),
+(6,  'PACS-Sirio-02',       'Philips IntelliSpace-SL2',   '00:1B:44:22:4B:02', 4),
+(7,  'PACS-Sirio-03',       'Dell PowerEdge PACS-SL3',    '00:1B:44:22:4B:03', 4),
+(8,  'PACS-StaCatarina-01', 'GE Centricity PACS-SC1',     '00:1B:44:33:5C:01', 5),
+(9,  'PACS-StaCatarina-02', 'Lenovo ThinkSystem SR650',   '00:1B:44:33:5C:02', 5),
+(10, 'PACS-StaCatarina-03', 'Dell PACS Backup-SC3',       '00:1B:44:33:5C:03', 5),
+(11, 'PACS-SaoLuiz-01',     'GE PACS Central-RD1',        '00:1B:44:44:6D:01', 6),
+(12, 'PACS-SaoLuiz-02',     'HPE ProLiant PACS-RD2',      '00:1B:44:44:6D:02', 6),
+(13, 'PACS-OswaldoCruz-01', 'GE Centricity PACS-OC1',     '00:1B:44:55:7E:01', 7),
+(14, 'PACS-OswaldoCruz-02', 'Dell PACS Index-OC2',        '00:1B:44:55:7E:02', 7),
+(15, 'PACS-DasDores-01',    'GE PACS Legado-HD1',         '00:1B:44:66:8F:01', 8),
+(16, 'PACS-HC-01',          'GE Centricity PACS-HC1',     '00:1B:44:77:9A:01', 2);
+
+-- Parâmetros de monitoramento (a tabela leitura exige esse cadastro antes)
 INSERT INTO parametro (id, fkEquipamento, fkComponente, metrica) VALUES
 (1, 1,  6, 80),
 (1, 2,  6, 80),
@@ -66,7 +192,7 @@ INSERT INTO parametro (id, fkEquipamento, fkComponente, metrica) VALUES
 (1, 15, 8, 80),
 (1, 16, 6, 80);
 
--- 5. Leituras iniciais (definem desde quando cada hospital é monitorado)
+-- Leituras iniciais (definem desde quando cada hospital é monitorado)
 INSERT INTO leitura (id, fkEquipamento, fkComponente, fkMetrica, valor, data_hora) VALUES
 (1, 16, 6, 1, 41.0, NOW() - INTERVAL 260 DAY),
 (2, 15, 6, 1, 43.0, NOW() - INTERVAL 240 DAY),
@@ -76,7 +202,7 @@ INSERT INTO leitura (id, fkEquipamento, fkComponente, fkMetrica, valor, data_hor
 (6, 5,  6, 1, 38.7, NOW() - INTERVAL 70 DAY),
 (7, 11, 6, 1, 42.3, NOW() - INTERVAL 28 DAY);
 
--- 6. Telemetria recente (últimos 10 minutos) para Saúde da Coleta (15 de 16 servidores online)
+-- Telemetria recente (últimos 10 minutos) para Saúde da Coleta (15 de 16 servidores online)
 INSERT INTO leitura (id, fkEquipamento, fkComponente, fkMetrica, valor, data_hora) VALUES
 (8,  1,  6, 1, 52.0, NOW() - INTERVAL 2 MINUTE),
 (9,  2,  6, 1, 48.5, NOW() - INTERVAL 3 MINUTE),
@@ -94,7 +220,7 @@ INSERT INTO leitura (id, fkEquipamento, fkComponente, fkMetrica, valor, data_hor
 (21, 14, 6, 1, 43.9, NOW() - INTERVAL 4 MINUTE),
 (22, 16, 6, 1, 39.2, NOW() - INTERVAL 3 MINUTE);
 
--- 7. Leituras que geraram alertas ao longo das últimas 4 semanas (Sem 1 a Sem 4)
+-- Leituras que geraram alertas ao longo das últimas 4 semanas (Sem 1 a Sem 4)
 INSERT INTO leitura (id, fkEquipamento, fkComponente, fkMetrica, valor, data_hora) VALUES
 -- Semana 1 (22 a 28 dias atrás)
 (23, 1,  6, 1, 98.4, NOW() - INTERVAL 26 DAY - INTERVAL 4 HOUR),
@@ -127,7 +253,7 @@ INSERT INTO leitura (id, fkEquipamento, fkComponente, fkMetrica, valor, data_hor
 (47, 5,  6, 1, 94.8, NOW() - INTERVAL 3 HOUR),
 (48, 14, 6, 1, 81.6, NOW() - INTERVAL 2 HOUR);
 
--- 8. Alertas vinculados às leituras (1 = Atenção, 2 = Crítico, 3 = Bloqueio)
+-- Alertas vinculados às leituras (1 = Atenção, 2 = Crítico, 3 = Bloqueio)
 INSERT INTO alerta (id, data_hora, leitura_id, categoria_alerta_id) VALUES
 (1,  NOW() - INTERVAL 26 DAY - INTERVAL 4 HOUR, 23, 3),
 (2,  NOW() - INTERVAL 24 DAY - INTERVAL 3 HOUR, 24, 2),
@@ -156,7 +282,7 @@ INSERT INTO alerta (id, data_hora, leitura_id, categoria_alerta_id) VALUES
 (25, NOW() - INTERVAL 3 HOUR,                   47, 2),
 (26, NOW() - INTERVAL 2 HOUR,                   48, 1);
 
--- 9. Chamados ao longo das 4 semanas (1 = Aberto, 2 = Em Andamento, 3 = Finalizado, 4 = Cancelado)
+-- Chamados ao longo das 4 semanas (1 = Aberto, 2 = Em Andamento, 3 = Finalizado, 4 = Cancelado)
 INSERT INTO chamado (slack_canal_id, slack_mensagem_ts, data_abertura, data_fim, fkAlerta, fkStatus) VALUES
 -- Sem 1 (MTTR médio ~95 min)
 ('C0CKP410QBT', '1700000101.0001', NOW() - INTERVAL 26 DAY - INTERVAL 4 HOUR, NOW() - INTERVAL 26 DAY - INTERVAL 4 HOUR + INTERVAL 120 MINUTE, 1, 3),
@@ -189,53 +315,45 @@ INSERT INTO chamado (slack_canal_id, slack_mensagem_ts, data_abertura, data_fim,
 ('C0CKP410QBT', '1700000413.0013', NOW() - INTERVAL 3 HOUR,                   NOW() + INTERVAL 2 HOUR,                                       25, 1),
 ('C0CKP410QBT', '1700000414.0014', NOW() - INTERVAL 2 HOUR,                   NOW() + INTERVAL 2 HOUR,                                       26, 2);
 
--- 10. Views para simplificar os SELECTs da Dashboard Executiva e do Relatório PDF (Daniel)
-CREATE OR REPLACE VIEW vw_incidentes AS
-SELECT
-    a.id AS alerta_id,
-    a.data_hora,
-    DATE_FORMAT(a.data_hora, '%d/%m/%Y %H:%i:%s') AS horario_alerta,
-    DATE_FORMAT(a.data_hora, '%Y-%m-%d %H:%i:%s') AS horario_alerta_iso,
-    h.id AS hospital_id,
-    h.nome AS nome_cliente,
-    e.id AS equipamento_id,
-    e.fabricante AS servidor_fabricante,
-    e.mac_adress,
-    tc.tipo AS componente,
-    ROUND(l.valor, 1) AS valor_leitura,
-    u.medida AS unidade_medida,
-    ca.classificacao AS severidade,
-    ch.id AS chamado_id,
-    ch.data_abertura,
-    ch.data_fim,
-    IFNULL(sc.descricao, 'Sem Chamado') AS status_chamado,
-    IF(
-        sc.descricao = 'Finalizado' AND ch.data_fim >= ch.data_abertura,
-        TIMESTAMPDIFF(MINUTE, ch.data_abertura, ch.data_fim),
-        NULL
-    ) AS tempo_resolucao_min
+-- ============================================================
+-- CONSULTAS DE CONFERÊNCIA
+-- ============================================================
+
+-- Alertas acionados
+SELECT a.id, h.nome AS hospital, e.mac_adress, t.tipo AS componente,
+       ca.classificacao, l.valor, a.data_hora
 FROM alerta a
 JOIN categoria_alerta ca ON ca.id = a.categoria_alerta_id
 JOIN leitura l ON l.id = a.leitura_id
 JOIN equipamento e ON e.id = l.fkEquipamento
 JOIN hospital h ON h.id = e.hospital_id
 JOIN componente c ON c.id = l.fkComponente
-JOIN tipoComponente tc ON tc.id = c.fkTipo
-JOIN unidade u ON u.id = c.fkUnidade
-LEFT JOIN chamado ch ON ch.fkAlerta = a.id
-LEFT JOIN status_chamado sc ON sc.id = ch.fkStatus
-WHERE h.id <> 1;
+JOIN tipoComponente t ON t.id = c.fkTipo
+ORDER BY a.data_hora DESC;
 
-CREATE OR REPLACE VIEW vw_hospitais_base AS
+-- Funcionários, cargos, hospitais e contatos
 SELECT
-    h.id AS hospital_id,
-    h.nome AS nome_cliente,
-    h.cnpj,
-    h.email,
-    COUNT(DISTINCT e.id) AS total_maquinas,
-    DATE_FORMAT(MIN(l.data_hora), '%d/%m/%Y') AS cliente_desde
-FROM hospital h
-LEFT JOIN equipamento e ON e.hospital_id = h.id
-LEFT JOIN leitura l ON l.fkEquipamento = e.id
-WHERE h.id <> 1
-GROUP BY h.id, h.nome, h.cnpj, h.email;
+    f.nome AS "Nome do funcionário",
+    h.nome AS "Nome do Hospital",
+    c.funcao AS "Função",
+    ct.email AS "E-mail",
+    ct.telefone AS "Telefone"
+FROM funcionario AS f
+JOIN cargo AS c ON f.cargo_id = c.id
+JOIN hospital AS h ON f.hospital_id = h.id
+LEFT JOIN contato AS ct ON ct.fkFuncionario = f.id;
+
+SELECT * FROM funcionario;
+SELECT * FROM contato;
+SELECT * FROM hospital;
+SELECT * FROM endereco;
+SELECT * FROM leitura;
+SELECT * FROM equipamento;
+SELECT * FROM unidade;
+SELECT * FROM componente;
+SELECT funcao FROM cargo;
+
+-- Views
+SELECT * FROM vw_historico_leituras;
+SELECT * FROM vw_incidentes;
+SELECT * FROM vw_hospitais_base;

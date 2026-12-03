@@ -209,63 +209,73 @@
             </div>
           </div>
 
-          <div class="dash-card cadastro-card hospital-card">
-            <div class="card-title"><h2>Novo Hospital</h2></div>
+          <div class="cadastro-grid">
+            <div class="dash-card cadastro-card hospital-card">
+              <div class="card-title"><h2 id="titulo-form-hospital">Novo Hospital</h2></div>
 
-            <div id="hospital-feedback" class="feedback-box" style="display: none;"></div>
+              <div id="hospital-feedback" class="feedback-box" style="display: none;"></div>
 
-            <form id="form-hospital" class="cadastro-form" onsubmit="return false;" autocomplete="off">
-              <div class="form-group">
-                <label for="hosp-nome">Nome do hospital</label>
-                <input type="text" id="hosp-nome" maxlength="150" placeholder="Ex: Hospital Central" required />
-              </div>
-
-              <div class="form-row-2">
+              <form id="form-hospital" class="cadastro-form" onsubmit="return false;" autocomplete="off">
                 <div class="form-group">
-                  <label for="hosp-cnpj">CNPJ</label>
-                  <input type="text" id="hosp-cnpj" maxlength="14" inputmode="numeric" pattern="\d{14}" title="Digite os 14 números do CNPJ, sem pontos ou traços" placeholder="Somente números (14 dígitos)" required />
+                  <label for="hosp-nome">Nome do hospital</label>
+                  <input type="text" id="hosp-nome" maxlength="150" placeholder="Ex: Hospital Central" required />
                 </div>
-                <div class="form-group">
-                  <label for="hosp-telefone">Telefone</label>
-                  <input type="tel" id="hosp-telefone" maxlength="20" placeholder="Ex: (11) 3456-7890" required />
-                </div>
-              </div>
 
-              <div class="form-group">
-                <label for="hosp-email">E-mail</label>
-                <input type="email" id="hosp-email" maxlength="150" placeholder="Ex: contato@hospitalcentral.com.br" required />
-              </div>
-
-              <div class="form-row-2">
-                <div class="form-group">
-                  <label for="hosp-cep">CEP</label>
-                  <input type="text" id="hosp-cep" maxlength="8" inputmode="numeric" pattern="\d{8}" title="Digite os 8 números do CEP, sem traço" placeholder="Somente números (8 dígitos)" required />
-                </div>
-                <div class="form-group">
-                  <label for="hosp-numero">Número</label>
-                  <input type="text" id="hosp-numero" maxlength="10" placeholder="Ex: 1200" required />
-                </div>
-              </div>
-
-              <div class="form-row-2">
-                <div class="form-group">
-                  <label for="hosp-representante">Nome do representante</label>
-                  <input type="text" id="hosp-representante" maxlength="100" placeholder="Ex: Nome completo do representante" required />
-                </div>
-                <div class="form-group">
-                  <label for="hosp-senha">Senha de Acesso</label>
-                  <div class="pass-wrapper">
-                    <input type="password" id="hosp-senha" maxlength="100" placeholder="Mínimo 6 caracteres" required />
-                    <button type="button" class="btn-toggle-eye" id="toggle-hosp-senha" title="Mostrar/ocultar senha">&#128065;</button>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="hosp-cnpj">CNPJ</label>
+                    <input type="text" id="hosp-cnpj" maxlength="14" inputmode="numeric" pattern="\d{14}" title="Digite os 14 números do CNPJ, sem pontos ou traços" placeholder="Somente números (14 dígitos)" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="hosp-telefone">Telefone</label>
+                    <input type="tel" id="hosp-telefone" maxlength="20" placeholder="Ex: (11) 3456-7890" required />
                   </div>
                 </div>
-              </div>
 
-              <div class="form-actions">
-                <button type="button" id="btn-limpar-hospital" class="btn-secondary">Limpar</button>
-                <button type="button" id="btn-cadastrar-hospital" class="btn-primary">Cadastrar Hospital</button>
+                <div class="form-group">
+                  <label for="hosp-email">E-mail</label>
+                  <input type="email" id="hosp-email" maxlength="150" placeholder="Ex: contato@hospitalcentral.com.br" required />
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="hosp-cep">CEP</label>
+                    <input type="text" id="hosp-cep" maxlength="8" inputmode="numeric" pattern="\d{8}" title="Digite os 8 números do CEP, sem traço" placeholder="Somente números (8 dígitos)" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="hosp-numero">Número</label>
+                    <input type="text" id="hosp-numero" maxlength="10" placeholder="Ex: 1200" required />
+                  </div>
+                </div>
+
+                <div class="form-row-2" id="row-representante-senha">
+                  <div class="form-group">
+                    <label for="hosp-representante">Nome do representante</label>
+                    <input type="text" id="hosp-representante" maxlength="100" placeholder="Ex: Nome completo do representante" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="hosp-senha">Senha de Acesso</label>
+                    <div class="pass-wrapper">
+                      <input type="password" id="hosp-senha" maxlength="100" placeholder="Mínimo 6 caracteres" required />
+                      <button type="button" class="btn-toggle-eye" id="toggle-hosp-senha" title="Mostrar/ocultar senha">&#128065;</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button type="button" id="btn-limpar-hospital" class="btn-secondary">Limpar</button>
+                  <button type="button" id="btn-cadastrar-hospital" class="btn-primary">Cadastrar Hospital</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="dash-card cadastro-card">
+              <div class="card-title">
+                <h2>Hospitais Cadastrados</h2>
+                <span class="badge-count" id="badge-total-hospitais">0 hospitais</span>
               </div>
-            </form>
+              <div class="funcionarios-list-container" id="hospitais-list-container"></div>
+            </div>
           </div>
         </section>
 
