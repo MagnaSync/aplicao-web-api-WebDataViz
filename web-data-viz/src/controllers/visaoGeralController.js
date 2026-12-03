@@ -104,7 +104,23 @@ function trafegoRede(req, res) {
 
 
 
+function gerarRelatorio(req, res) {
+    const id_equipamento = Number(req.params.id_equipamento);
+    if (!Number.isSafeInteger(id_equipamento) || id_equipamento <= 0) {
+        return res.status(400).json({ erro: "ID inválido" });
+    }
+    visaoGeralModel.gerarRelatorio(id_equipamento)
+        .then(function (resultado) {
+            res.status(201).json({ id: resultado.insertId, status: "PENDENTE" });
+        })
+        .catch(function (erro) {
+            console.error(erro);
+            res.status(500).json({ erro: "Não foi possível solicitar o relatório." });
+        });
+}
+
 module.exports = {
+    gerarRelatorio,
     ultimoIncidente,
     qtdAlertas,
     usoCpu,

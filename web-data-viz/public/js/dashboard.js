@@ -431,3 +431,53 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('hashchange', handleUrlHash);
   handleUrlHash();
 });
+
+
+// Solicitação de relatório de Visão Geral
+ document.addEventListener('DOMContentLoaded', function () {
+    const seletor = document.getElementById('unit-selector');
+    const botao = document.getElementById('btn-relatorio-visao');
+    const modal = document.getElementById('modal-relatorio-visao');
+    const confirmar = document.getElementById('confirmar-relatorio-visao');
+    const cancelar = document.getElementById('cancelar-relatorio-visao');
+    const mensagem = document.getElementById('relatorio-visao-status');
+    const erroModal = document.getElementById('relatorio-visao-erro');
+    if (!seletor || !botao || !modal) return;
+    let idEquipamento = null;
+    let enviando = false;
+
+    botao.addEventListener('click', function () {
+        idEquipamento = Number(seletor.value.replace('pacs-', ''));
+        if (!Number.isSafeInteger(idEquipamento) || idEquipamento <= 0) {
+            mensagem.textContent = 'Selecione um equipamento válido.';
+            return;
+        }
+        document.getElementById('relatorio-visao-equipamento').textContent =
+            seletor.options[seletor.selectedIndex].text;
+        erroModal.textContent = '';
+        mensagem.textContent = '';
+        modal.showModal();
+    });
+    cancelar.addEventListener('click', function () { if (!enviando) modal.close(); });
+    modal.addEventListener('cancel', function (event) { if (enviando) event.preventDefault(); });
+    confirmar.addEventListener('click', async function () {
+        if (enviando) return;
+        enviando = true;
+        confirmar.disabled = cancelar.disabled = true;
+        confirmar.textContent = 'Solicitando...';
+        erroModal.textContent = '';
+        try {
+            const resposta = await fetch(`/visaoGeral/gerarRelatorio/${idEquipamento}`, { method: 'POST' });
+            if (!resposta.ok) throw new Error('Não foi possível confirmar a solicitação.');
+            const dados = await resposta.json();
+            mensagem.textContent = `Solicitação ${dados.id} registrada para o PACS ${idEquipamento}. Aguarde o envio ao Slack.`;
+            modal.close();
+        } catch (erro) {
+            erroModal.textContent = erro.message + ' Verifique o banco antes de tentar novamente.';
+        } finally {
+            enviando = false;
+            confirmar.disabled = cancelar.disabled = false;
+            confirmar.textContent = 'Confirmar';
+        }
+    });
+});

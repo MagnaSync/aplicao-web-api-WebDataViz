@@ -109,7 +109,20 @@ function trafegoRede(id_equipamento) {
 
 
 
+function gerarRelatorio(id_equipamento) {
+    id_equipamento = Number(id_equipamento);
+    if (!Number.isSafeInteger(id_equipamento) || id_equipamento <= 0) {
+        return Promise.reject(new Error("ID inválido"));
+    }
+    var instrucao = `
+        INSERT INTO relatorio (tipo, fkEquipamento)
+        VALUES ('visao_geral', ${id_equipamento});
+    `;
+    return database.executar(instrucao);
+}
+
 module.exports = {
+    gerarRelatorio,
     ultimoIncidente,
     qtdAlertas,
     usoCpu,

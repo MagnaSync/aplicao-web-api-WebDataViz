@@ -114,6 +114,7 @@
             <option value="pacs-02">Servidor PACS 02 – Contingência</option>
             <option value="pacs-03">Servidor PACS 03 – Indexação DICOM</option>
           </select>
+          <button type="button" id="btn-relatorio-visao" class="topbar-button">Gerar relatório</button>
           <a href="../index.html" class="topbar-button">Página Inicial</a>
         </div>
       </header>
@@ -226,6 +227,21 @@
               </div>
             </article>
           </section>
+          <div class="visao-relatorio-acoes">
+            <p id="relatorio-visao-status" role="status" aria-live="polite"></p>
+          </div>
+          <dialog id="modal-relatorio-visao" aria-labelledby="titulo-relatorio-visao">
+            <div class="modal-chamado-card">
+              <h3 id="titulo-relatorio-visao">Gerar relatório de Visão Geral</h3>
+              <p id="relatorio-visao-equipamento"></p>
+              <p>Deseja solicitar o relatório? O PDF será enviado ao Slack após o processamento.</p>
+              <p id="relatorio-visao-erro" role="alert"></p>
+              <div class="modal-chamado-acoes">
+                <button type="button" id="cancelar-relatorio-visao" class="btn-chamado-nao">Cancelar</button>
+                <button type="button" id="confirmar-relatorio-visao" class="btn-chamado-sim">Confirmar</button>
+              </div>
+            </div>
+          </dialog>
         </section>
 
         <!-- ===================== VIEW: CADASTRO DE FUNCIONÁRIOS ===================== -->
