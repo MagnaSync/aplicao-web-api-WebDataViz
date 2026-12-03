@@ -383,18 +383,17 @@ function formatarHoraCaptura(dataHora) {
 
 /** GRÁFICO DE LINHAS — uso de CPU a cada 1 min + linhas de limite. */
 function renderizarHistorico(resposta) {
-
-    if (!Array.isArray(resposta) || resposta.length === 0) {
+    const dados = Array.isArray(resposta) ? resposta : [];
+    if (dados.length === 0) {
         console.warn("Nenhuma leitura de CPU encontrada.");
-        return;
     }
 
     // Transformando os dados recebidos do MySQL
-    const labels = resposta.map((leitura) =>
+    const labels = dados.map((leitura) =>
         formatarHoraCaptura(leitura.data_hora)
     );
 
-    const valores = resposta.map((leitura) =>
+    const valores = dados.map((leitura) =>
         Number(leitura.valor)
     );
 
@@ -603,7 +602,39 @@ async function gerarRelatorio(id_equipamento) {
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+async function carregarServidores() {
+  const seletor = document.getElementById('unit-selector');
+  const titulo = document.getElementById('servidor-nome');
+  if (!seletor) return false;
+
+  try {
+    const resposta = await fetch('/visaoGeral/servidores', { cache: 'no-store' });
+    if (!resposta.ok) throw new Error(`Erro HTTP ${resposta.status}`);
+    const lista = await resposta.json();
+    seletor.replaceChildren();
+
+    if (!Array.isArray(lista) || lista.length === 0) {
+      seletor.add(new Option('Nenhum servidor cadastrado', ''));
+      if (titulo) titulo.textContent = 'Nenhum servidor cadastrado';
+      return false;
+    }
+
+    for (const srv of lista) {
+      seletor.add(new Option(srv.nome, String(srv.id)));
+    }
+    if (titulo && seletor.selectedIndex >= 0) {
+      titulo.textContent = seletor.options[seletor.selectedIndex].text;
+    }
+    return true;
+  } catch (erro) {
+    console.error('Erro ao carregar servidores:', erro);
+    seletor.replaceChildren(new Option('Erro ao carregar servidores', ''));
+    if (titulo) titulo.textContent = 'Erro ao carregar servidores';
+    return false;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
   preencherUsuarioSidebar();
 
   const seletor = document.getElementById('unit-selector');
@@ -615,13 +646,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Trocar o servidor atualiza o cabeçalho e recarrega todos os widgets
   seletor.addEventListener('change', () => {
+    if (!seletor.value) return;
     titulo.textContent = seletor.options[seletor.selectedIndex].text;
     carregarTela(seletor.value);
   });
 
-  carregarTela(seletor.value);
+  if (await carregarServidores()) {
+    await carregarTela(seletor.value);
 
-  setInterval(() => {
-    carregarTela(seletor.value);
-}, 5000);
+    setInterval(() => {
+      if (seletor.value) carregarTela(seletor.value);
+    }, 5000);
+  }
 });

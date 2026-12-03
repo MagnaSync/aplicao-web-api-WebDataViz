@@ -35,7 +35,22 @@ document.addEventListener('DOMContentLoaded', () => {
   const INTERVALO_MS = 5000;
   const servidoresPacsData = {'pacs-01': {labels: [], cpu: [], ram: [], disco: []}};
   const historico = {};
+  const ultimoHorario = {};
   function formatarHora(date) { return date.toLocaleTimeString('pt-BR'); }
+  function obterUltimaDataHora(...respostas) {
+    let maisRecente = null;
+    let maiorMs = -Infinity;
+    for (const dados of respostas) {
+      const dataHora = dados?.[0]?.data_hora;
+      if (!dataHora) continue;
+      const ms = new Date(dataHora).getTime();
+      if (Number.isFinite(ms) && ms > maiorMs) {
+        maiorMs = ms;
+        maisRecente = dataHora;
+      }
+    }
+    return maisRecente;
+  }
 
   // Inicialização do Gráfico de Performance (Chart.js)
   const canvas = document.getElementById('chartPerformance');
@@ -357,9 +372,13 @@ document.addEventListener('DOMContentLoaded', () => {
       texto('kpi-rede-badge', rede === null ? 'Sem dados' : 'Download');
       classe('kpi-rede-badge', 'kpi-badge normal');
       const pontos = historico[id] ||= {labels: [], cpu: [], ram: [], disco: []};
-      pontos.labels.push(formatarHora(new Date()));
-      pontos.cpu.push(cpu); pontos.ram.push(ram); pontos.disco.push(disco);
-      for (const lista of Object.values(pontos)) if (lista.length > 12) lista.shift();
+      const ultimaDataHora = obterUltimaDataHora(cpuDados, ramDados, discoDados);
+      if (ultimaDataHora !== null && ultimoHorario[id] !== ultimaDataHora) {
+        pontos.labels.push(formatarHora(new Date(ultimaDataHora)));
+        pontos.cpu.push(cpu); pontos.ram.push(ram); pontos.disco.push(disco);
+        for (const lista of Object.values(pontos)) if (lista.length > 12) lista.shift();
+        ultimoHorario[id] = ultimaDataHora;
+      }
       if (performanceChart) {
         performanceChart.data.labels = pontos.labels;
         [pontos.cpu, pontos.ram, pontos.disco].forEach((lista, i) => performanceChart.data.datasets[i].data = lista);
