@@ -4,6 +4,8 @@ const PONTOS_MEDIDOS = 15;   // últimos 15 pontos aparecem como "medido"
 const PONTOS_PREVISAO = 10;  // próximos 10 pontos previstos
 const PONTOS_REGRESSAO = 20; // quantos pontos recentes entram no cálculo
 
+const { execFile } = require("child_process");
+const path = require("path");
 // ---------------------------------------------------------------
 // Vazão atual de recepção (Rx)
 // O Java já grava o valor em Mbps, então aqui só arredondamos.
@@ -300,4 +302,112 @@ function rankingLatencia(req, res) {
         });
 }
 
-module.exports = {recepcao, envio, utilizacaoBanda, alertasAtivosRede, historicoTrafego, previsaoLatencia, rankingLatencia};
+function gerarRelatorio(req, res) {
+
+    const idEquipamento = Number(req.body.id_equipamento);
+
+    if (!Number.isSafeInteger(idEquipamento) ||
+        idEquipamento <= 0) {
+
+        return res.status(400).json({
+            sucesso: false,
+            mensagem: "Equipamento inválido."
+        });
+
+    }
+
+    const pythonPath = process.env.PYTHON_PATH;
+    const scriptPath = process.env.RELATORIO_SCRIPT;
+
+    if (!pythonPath || !scriptPath) {
+
+        return res.status(500).json({
+            sucesso: false,
+            mensagem: "Caminhos do Python não configurados."
+        });
+
+    }
+
+    console.log("Gerando relatório do equipamento:", idEquipamento);
+
+    execFile(
+        pythonPath,
+
+        [
+            scriptPath,
+            "--equipamento",
+            String(idEquipamento)
+        ],
+
+        {
+            cwd: path.dirname(scriptPath),
+            timeout: 120000,
+            maxBuffer: 1024 * 1024
+        },
+
+        function (erro, stdout, stderr) {
+
+            if (erro) {
+
+    console.error("========== ERRO PYTHON ==========");
+    console.error("Código:", erro.code);
+    console.error("Mensagem:", erro.message);
+    console.error("STDOUT:", stdout);
+    console.error("STDERR:", stderr);
+    console.error("=================================");
+
+    return res.status(500).json({
+        sucesso: false,
+        mensagem: "Erro ao gerar ou enviar o relatório."
+    });
+
+            }
+
+            const linhas = stdout.trim().split(/\r?\n/);
+
+            const slackUrl = linhas.reverse().find(
+                linha => linha.trim().startsWith("https://")
+            )?.trim();
+
+            if (!slackUrl) {
+                return res.status(500).json({
+                    sucesso: false,
+                    mensagem: "Link do Slack não encontrado."
+                });
+
+            }
+
+            try {
+
+                const destino = new URL(slackUrl);
+
+                if (destino.protocol !== "https:" ||
+                    !(destino.hostname === "slack.com" ||
+                      destino.hostname.endsWith(".slack.com"))) {
+
+                    throw new Error("URL inválida");
+
+                }
+
+            } catch {
+
+                return res.status(500).json({
+                    sucesso: false,
+                    mensagem: "Endereço do Slack inválido."
+                });
+
+            }
+
+            console.log("Relatório enviado com sucesso!");
+
+            return res.status(200).json({
+                sucesso: true,
+                slackUrl: slackUrl
+            });
+
+        }
+    );
+
+}
+
+module.exports = {recepcao, envio, utilizacaoBanda, alertasAtivosRede, historicoTrafego, previsaoLatencia, rankingLatencia, gerarRelatorio};

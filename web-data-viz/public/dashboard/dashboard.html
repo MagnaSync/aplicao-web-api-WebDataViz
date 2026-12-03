@@ -13,6 +13,7 @@
     rel="stylesheet" />
   <link rel="stylesheet" href="../css/dashboard.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="../js/permissoesDashboard.js" defer></script>
   <script src="../js/dashboard.js" defer></script>
   <script src="../js/cadastro.js" defer></script>
 </head>
@@ -59,10 +60,11 @@
       </a>
 
       <nav class="sidebar-nav" aria-label="Navegação do Dashboard">
-        <a href="#overview" class="nav-link active">Visão Geral</a>
+        <a href="#overview" class="nav-link active" aria-current="page">Visão Geral</a>
         <a href="dashboardCpu.html" class="nav-link">Visão CPU</a>
-        <a href="dashboardpedro.html" class="nav-link" aria-current="page">Memória RAM</a>
-        <a href="dashboard-rede.html" class="nav-link" aria-current="page">Visão Rede</a>
+        <a href="dashboardpedro.html" class="nav-link">Visão RAM</a>
+        <a href="dashboard-rede.html" class="nav-link">Visão Rede</a>
+        <a href="dashboardDisco.html" class="nav-link">Armazenamento DICOM</a>
         <a href="#cadastro" class="nav-link">Cadastro</a>
         <!-- Link exclusivo para Gerente — exibido via JS -->
         <a href="dashboardAndre.html" class="nav-link nav-link-gerente" id="nav-link-alertas" style="display:none;">
@@ -113,10 +115,9 @@
 
         <div class="topbar-actions">
           <select class="select-unit" id="unit-selector" aria-label="Selecionar Servidor PACS">
-            <option value="pacs-01">Servidor PACS 01 – Armazenamento Principal</option>
-            <option value="pacs-02">Servidor PACS 02 – Contingência</option>
-            <option value="pacs-03">Servidor PACS 03 – Indexação DICOM</option>
+            <option value="">Carregando servidores...</option>
           </select>
+          <button type="button" id="btn-relatorio-visao" class="topbar-button btn-gerar-relatorio">Gerar relatório</button>
           <a href="../index.html" class="topbar-button">Página Inicial</a>
         </div>
       </header>
@@ -134,42 +135,73 @@
             </div>
           </div>
 
-          <!-- KPIs -->
+          <!-- 4 KPIs de Telemetria no Topo -->
           <section class="kpi-grid">
             <div class="kpi-card">
-              <span>Disco livre</span>
+              <div class="kpi-card-header">
+                <span class="mini-kpi-dot cpu"></span>
+                <span>Uso de CPU</span>
+              </div>
               <div class="kpi-row">
-                <strong id="kpi-disco-livre">--</strong>
+                <strong id="kpi-cpu-val">--</strong>
+                <span class="kpi-badge normal" id="kpi-cpu-badge">Sem dados</span>
               </div>
             </div>
 
             <div class="kpi-card">
-              <span>Último incidente foi em:</span>
+              <div class="kpi-card-header">
+                <span class="mini-kpi-dot ram"></span>
+                <span>Memória RAM</span>
+              </div>
               <div class="kpi-row">
-                <strong id="kpi-ultimo-incidente">--</strong>
-                <span id="kpi-incidente-componente" class="kpi-badge normal">--</span>
+                <strong id="kpi-ram-val">--</strong>
+                <span class="kpi-badge normal" id="kpi-ram-badge">Sem dados</span>
               </div>
             </div>
 
             <div class="kpi-card">
-              <span>Quantidade de alertas</span>
+              <div class="kpi-card-header">
+                <span class="mini-kpi-dot disco"></span>
+                <span>Disco</span>
+              </div>
               <div class="kpi-row">
-                <strong id="live-timer">--</strong>
-                <span class="kpi-badge up">Semana</span>
+                <strong id="kpi-disco-val">--</strong>
+                <span class="kpi-badge normal" id="kpi-disco-badge">Sem dados</span>
               </div>
             </div>
 
             <div class="kpi-card">
-              <span>Tempo médio de reparo</span>
+              <div class="kpi-card-header">
+                <span class="mini-kpi-dot rede"></span>
+                <span>Tráfego de Rede</span>
+              </div>
               <div class="kpi-row">
-                <strong>--</strong>
-                <span class="kpi-badge normal">Sem dados</span>
+                <strong id="kpi-rede-val">--</strong>
+                <span class="kpi-badge normal" id="kpi-rede-badge">Sem dados</span>
               </div>
             </div>
           </section>
 
           <!-- Grade de Telemetria -->
           <section class="telemetry-grid">
+            <div class="overview-side-kpis">
+              <div class="kpi-card">
+                <span>Último incidente foi em:</span>
+                <div class="kpi-row">
+                  <strong id="kpi-ultimo-incidente">--</strong>
+                  <span id="kpi-incidente-componente" class="kpi-badge normal">--</span>
+                </div>
+              </div>
+
+              <div class="kpi-card">
+                <span>Quantidade de alertas</span>
+                <div class="kpi-row">
+                  <strong id="live-timer">--</strong>
+                  <span class="kpi-badge up">Semana</span>
+                </div>
+              </div>
+            </div>
+
             <article class="dash-card donut-card">
               <div class="card-title">
                 <h2>Alertas Enviados</h2>
@@ -187,99 +219,32 @@
               </div>
             </article>
 
-            <article class="dash-card">
+            <article class="dash-card performance-card">
               <div class="card-title">
                 <h2>Performance do Servidor PACS</h2>
                 <small>Últimas 12 consultas</small>
-              </div>
-
-              <div class="telemetry-mini-kpis">
-                <div class="mini-kpi-item">
-                  <div class="mini-kpi-header">
-                    <span class="mini-kpi-dot cpu"></span>
-                    <span class="mini-kpi-title">Uso de CPU</span>
-                  </div>
-                  <div class="mini-kpi-body">
-                    <strong id="kpi-cpu-val">--</strong>
-                    <span class="kpi-badge normal" id="kpi-cpu-badge">Sem dados</span>
-                  </div>
-                </div>
-
-                <div class="mini-kpi-item">
-                  <div class="mini-kpi-header">
-                    <span class="mini-kpi-dot ram"></span>
-                    <span class="mini-kpi-title">Memória RAM</span>
-                  </div>
-                  <div class="mini-kpi-body">
-                    <strong id="kpi-ram-val">--</strong>
-                    <span class="kpi-badge normal" id="kpi-ram-badge">Sem dados</span>
-                  </div>
-                </div>
-
-                <div class="mini-kpi-item">
-                  <div class="mini-kpi-header">
-                    <span class="mini-kpi-dot disco"></span>
-                    <span class="mini-kpi-title">Disco</span>
-                  </div>
-                  <div class="mini-kpi-body">
-                    <strong id="kpi-disco-val">--</strong>
-                    <span class="kpi-badge normal" id="kpi-disco-badge">Sem dados</span>
-                  </div>
-                </div>
-
-                <div class="mini-kpi-item">
-                  <div class="mini-kpi-header">
-                    <span class="mini-kpi-dot rede"></span>
-                    <span class="mini-kpi-title">Tráfego de Rede</span>
-                  </div>
-                  <div class="mini-kpi-body">
-                    <strong id="kpi-rede-val">--</strong>
-                    <span class="kpi-badge normal" id="kpi-rede-badge">Sem dados</span>
-                  </div>
-                </div>
               </div>
 
               <div class="chart-wrapper">
                 <canvas id="chartPerformance"></canvas>
               </div>
             </article>
-
-            <article class="dash-card">
-              <div class="card-title">
-                <h2>Saúde Global do Servidor PACS</h2>
-                <small>Índice de integridade</small>
-              </div>
-
-              <div class="gauge-wrapper">
-                <div class="gauge-score" id="gauge-score">--</div>
-                <span class="gauge-label" id="gauge-label">--</span>
-              </div>
-
-              <div class="health-status-list">
-                <div class="status-item">
-                  <div class="status-item-left">
-                    <i class="status-dot" id="health-disco-dot"></i>
-                    <span>Armazenamento Disco</span>
-                  </div>
-                  <span class="status-value" id="health-disco-status">--</span>
-                </div>
-                <div class="status-item">
-                  <div class="status-item-left">
-                    <i class="status-dot" id="health-rede-dot"></i>
-                    <span>Tráfego de Rede do Servidor</span>
-                  </div>
-                  <span class="status-value" id="health-rede-status">--</span>
-                </div>
-                <div class="status-item">
-                  <div class="status-item-left">
-                    <i class="status-dot" id="health-cpu-ram-dot"></i>
-                    <span>Processamento &amp; Memória RAM</span>
-                  </div>
-                  <span class="status-value" id="health-cpu-ram-status">--</span>
-                </div>
-              </div>
-            </article>
           </section>
+          <div class="visao-relatorio-acoes">
+            <p id="relatorio-visao-status" role="status" aria-live="polite"></p>
+          </div>
+          <dialog id="modal-relatorio-visao" aria-labelledby="titulo-relatorio-visao">
+            <div class="modal-chamado-card">
+              <h3 id="titulo-relatorio-visao">Gerar relatório de Visão Geral</h3>
+              <p id="relatorio-visao-equipamento"></p>
+              <p>Deseja solicitar o relatório? O PDF será enviado ao Slack após o processamento.</p>
+              <p id="relatorio-visao-erro" role="alert"></p>
+              <div class="modal-chamado-acoes">
+                <button type="button" id="cancelar-relatorio-visao" class="btn-chamado-nao">Cancelar</button>
+                <button type="button" id="confirmar-relatorio-visao" class="btn-chamado-sim">Confirmar</button>
+              </div>
+            </div>
+          </dialog>
         </section>
 
         <!-- ===================== VIEW: CADASTRO DE FUNCIONÁRIOS ===================== -->

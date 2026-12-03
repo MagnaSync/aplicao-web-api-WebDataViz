@@ -5,7 +5,7 @@ var hospitalController = require("../controllers/hospitalController");
 
 router.post("/cadastrarHospital", function (req, res) {
     hospitalController.cadastrar(req, res);
-})
+});
 
 router.get("/listar", function (req, res) {
     hospitalController.listar(req, res);

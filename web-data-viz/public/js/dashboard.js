@@ -206,7 +206,63 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // A distribuição de alertas ainda não possui uma rota própria.
+  // Gráfico Donut de Alertas Enviados (Chart.js)
+  const donutCanvas = document.getElementById('chartAlertasDonut');
+  let donutChart = null;
+  if (donutCanvas && typeof Chart !== 'undefined') {
+    donutChart = new Chart(donutCanvas.getContext('2d'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Processador', 'Memória RAM', 'Disco', 'Rede'],
+        datasets: [{
+          data: [0, 0, 0, 0],
+          backgroundColor: ['#1A4A87', '#f59e0b', '#10b981', '#dc2626'],
+          borderColor: '#ffffff',
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '68%',
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+
+  function renderDonutAlertas(lista) {
+    const totais = { Processador: 0, Ram: 0, Disco: 0, Rede: 0 };
+    if (Array.isArray(lista)) {
+      for (const item of lista) {
+        const comp = String(item.componente || '');
+        const qtd = Number(item.qtd || 0);
+        if (comp === 'Processador') totais.Processador += qtd;
+        else if (comp === 'Ram') totais.Ram += qtd;
+        else if (comp === 'Disco') totais.Disco += qtd;
+        else if (comp.startsWith('Rede')) totais.Rede += qtd;
+      }
+    }
+
+    const itensDonut = [
+      { label: 'Processador', valor: totais.Processador, cor: '#1A4A87' },
+      { label: 'Memória RAM', valor: totais.Ram, cor: '#f59e0b' },
+      { label: 'Disco', valor: totais.Disco, cor: '#10b981' },
+      { label: 'Rede', valor: totais.Rede, cor: '#dc2626' }
+    ];
+
+    const donutLegend = document.getElementById('donut-legend');
+    if (donutLegend) {
+      donutLegend.innerHTML = itensDonut
+        .map(item => `<li><span><i style="background:${item.cor}"></i>${item.label}</span><b>${item.valor}</b></li>`)
+        .join('');
+    }
+
+    if (donutChart) {
+      donutChart.data.datasets[0].data = itensDonut.map(i => i.valor);
+      donutChart.update('none');
+    }
+  }
+
   const unitSelector = document.getElementById('unit-selector');
   let requisicao = 0;
   let ocupado = false;
@@ -243,18 +299,47 @@ document.addEventListener('DOMContentLoaded', () => {
     classe(`kpi-${nome}-badge`, status.badgeClass);
     return status;
   }
+
+  async function carregarServidores() {
+    if (!unitSelector) return false;
+    try {
+      const resposta = await fetch('/visaoGeral/servidores');
+      if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
+      const lista = await resposta.json();
+      unitSelector.replaceChildren();
+
+      if (!Array.isArray(lista) || lista.length === 0) {
+        unitSelector.add(new Option('Nenhum servidor cadastrado', ''));
+        const titulo = document.querySelector('.unit-badge strong');
+        if (titulo) titulo.textContent = 'Nenhum servidor cadastrado';
+        return false;
+      }
+
+      for (const srv of lista) {
+        unitSelector.add(new Option(srv.nome, String(srv.id)));
+      }
+      return true;
+    } catch (erro) {
+      console.error('Erro ao carregar servidores:', erro);
+      unitSelector.replaceChildren(new Option('Erro ao carregar servidores', ''));
+      return false;
+    }
+  }
+
   async function sincronizarServidorInicial() {
-    if (!unitSelector) return;
+    if (!unitSelector || !unitSelector.value) return;
     const selecionado = unitSelector.value;
     const id = Number(selecionado.replace('pacs-', ''));
     const token = ++requisicao;
     if (!Number.isSafeInteger(id) || id <= 0) return;
     ocupado = true;
     const titulo = document.querySelector('.unit-badge strong');
-    if (titulo) titulo.textContent = unitSelector.options[unitSelector.selectedIndex].text;
+    if (titulo && unitSelector.selectedIndex >= 0) {
+      titulo.textContent = unitSelector.options[unitSelector.selectedIndex].text;
+    }
     try {
-      const [incidentes, alertas, cpuDados, ramDados, discoDados, redeDados] = await Promise.all(
-        ['ultimoIncidente', 'qtdAlertas', 'usoCpu', 'usoRam', 'usoDisco', 'trafegoRede'].map(rota => buscar(rota, id))
+      const [incidentes, alertas, cpuDados, ramDados, discoDados, redeDados, alertasComp] = await Promise.all(
+        ['ultimoIncidente', 'qtdAlertas', 'usoCpu', 'usoRam', 'usoDisco', 'trafegoRede', 'alertasPorComponente'].map(rota => buscar(rota, id))
       );
       if (token !== requisicao) return;
       const incidente = incidentes?.[0];
@@ -263,24 +348,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const total = alertas?.[0]?.Total_Alertas ?? '--';
       texto('live-timer', total);
       texto('donut-total', total);
+      renderDonutAlertas(alertasComp);
       const cpu = valor(cpuDados), ram = valor(ramDados), disco = valor(discoDados), rede = valor(redeDados);
-      const sc = renderMetrica('cpu', cpu, classificarCpu);
-      const sr = renderMetrica('ram', ram, classificarRam);
-      const sd = renderMetrica('disco', disco, classificarDisco);
-      texto('kpi-disco-livre', percentual(disco === null ? null : 100 - disco));
+      renderMetrica('cpu', cpu, classificarCpu);
+      renderMetrica('ram', ram, classificarRam);
+      renderMetrica('disco', disco, classificarDisco);
       texto('kpi-rede-val', rede === null ? '--' : `${rede.toFixed(2)} MB/s`);
       texto('kpi-rede-badge', rede === null ? 'Sem dados' : 'Download');
       classe('kpi-rede-badge', 'kpi-badge normal');
-      texto('health-disco-status', disco === null ? 'Sem dados' : `${sd.texto} (${percentual(disco)} ocupado)`);
-      classe('health-disco-dot', sd.dotClass);
-      const pior = cpu === null || ram === null ? semDados : sc.nivel >= sr.nivel ? sc : sr;
-      texto('health-cpu-ram-status', `CPU ${percentual(cpu)} · RAM ${percentual(ram)} (${pior.texto})`);
-      classe('health-cpu-ram-dot', pior.dotClass);
-      texto('health-rede-status', rede === null ? 'Sem dados' : `${rede.toFixed(2)} MB/s de download`);
-      classe('health-rede-dot', 'status-dot');
-      texto('gauge-score', '--');
-      texto('gauge-label', 'Avaliação parcial');
-      classe('gauge-label', 'gauge-label');
       const pontos = historico[id] ||= {labels: [], cpu: [], ram: [], disco: []};
       pontos.labels.push(formatarHora(new Date()));
       pontos.cpu.push(cpu); pontos.ram.push(ram); pontos.disco.push(disco);
@@ -292,6 +367,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     } finally { if (token === requisicao) ocupado = false; }
   }
+
   if (unitSelector) unitSelector.addEventListener('change', sincronizarServidorInicial);
 
   // Perfil do usuário autenticado no rodapé da barra lateral
@@ -325,6 +401,12 @@ document.addEventListener('DOMContentLoaded', () => {
   sincronizarServidorInicial();
 
   setInterval(() => { if (!ocupado) sincronizarServidorInicial(); }, INTERVALO_MS);
+  (async () => {
+    if (await carregarServidores()) {
+      await sincronizarServidorInicial();
+      setInterval(() => { if (!ocupado) sincronizarServidorInicial(); }, INTERVALO_MS);
+    }
+  })();
 
   // =========================================================================
   // NAVEGAÇÃO ENTRE VISÕES DO DASHBOARD (#overview, #cadastro, #relatorio, #suporte)
@@ -386,4 +468,54 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window.addEventListener('hashchange', handleUrlHash);
   handleUrlHash();
+});
+
+
+// Solicitação de relatório de Visão Geral
+ document.addEventListener('DOMContentLoaded', function () {
+    const seletor = document.getElementById('unit-selector');
+    const botao = document.getElementById('btn-relatorio-visao');
+    const modal = document.getElementById('modal-relatorio-visao');
+    const confirmar = document.getElementById('confirmar-relatorio-visao');
+    const cancelar = document.getElementById('cancelar-relatorio-visao');
+    const mensagem = document.getElementById('relatorio-visao-status');
+    const erroModal = document.getElementById('relatorio-visao-erro');
+    if (!seletor || !botao || !modal) return;
+    let idEquipamento = null;
+    let enviando = false;
+
+    botao.addEventListener('click', function () {
+        idEquipamento = Number(seletor.value.replace('pacs-', ''));
+        if (!Number.isSafeInteger(idEquipamento) || idEquipamento <= 0) {
+            mensagem.textContent = 'Selecione um equipamento válido.';
+            return;
+        }
+        document.getElementById('relatorio-visao-equipamento').textContent =
+            seletor.options[seletor.selectedIndex].text;
+        erroModal.textContent = '';
+        mensagem.textContent = '';
+        modal.showModal();
+    });
+    cancelar.addEventListener('click', function () { if (!enviando) modal.close(); });
+    modal.addEventListener('cancel', function (event) { if (enviando) event.preventDefault(); });
+    confirmar.addEventListener('click', async function () {
+        if (enviando) return;
+        enviando = true;
+        confirmar.disabled = cancelar.disabled = true;
+        confirmar.textContent = 'Solicitando...';
+        erroModal.textContent = '';
+        try {
+            const resposta = await fetch(`/visaoGeral/gerarRelatorio/${idEquipamento}`, { method: 'POST' });
+            if (!resposta.ok) throw new Error('Não foi possível confirmar a solicitação.');
+            const dados = await resposta.json();
+            mensagem.textContent = `Solicitação ${dados.id} registrada para o PACS ${idEquipamento}. Aguarde o envio ao Slack.`;
+            modal.close();
+        } catch (erro) {
+            erroModal.textContent = erro.message + ' Verifique o banco antes de tentar novamente.';
+        } finally {
+            enviando = false;
+            confirmar.disabled = cancelar.disabled = false;
+            confirmar.textContent = 'Confirmar';
+        }
+    });
 });

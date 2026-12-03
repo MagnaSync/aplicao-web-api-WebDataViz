@@ -17,6 +17,7 @@
 
   <!-- Chart.js (mesma CDN usada no dashboard.html) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="../js/permissoesDashboard.js" defer></script>
   <script src="../js/dashboard-rede.js" defer></script>
 </head>
 <body>
@@ -29,15 +30,11 @@
         <span>Magna<span>Sync</span></span>
       </a>
 
-      <!--
-        Navegação: "Visão Geral", "Relatório", "Suporte" e "Cadastro" vivem dentro
-        do dashboard.html (via hash), por isso apontam para ele.
-        "Visão Rede" é esta página.
-      -->
+      <!-- As demais telas vivem em dashboard.html e são abertas via hash (#overview etc.) -->
       <nav class="sidebar-nav" aria-label="Navegação do Dashboard">
-        <a href="./dashboard.html#overview" class="nav-link">Visão Geral</a>
+        <a href="dashboard.html#overview" class="nav-link">Visão Geral</a>
         <a href="dashboardCpu.html" class="nav-link">Visão CPU</a>
-        <a href="dashboardpedro.html" class="nav-link" aria-current="page">Memória RAM</a>
+        <a href="dashboardpedro.html" class="nav-link">Visão RAM</a>
         <a href="dashboard-rede.html" class="nav-link active" aria-current="page">Visão Rede</a>
         <a href="./dashboard.html#cadastro" class="nav-link">Cadastro</a>
         <!-- Link exclusivo para Gerente — exibido via JS -->
@@ -47,14 +44,24 @@
       </nav>
 
       <div class="sidebar-footer">
-        <a href="../index.html" class="button-exit" onclick="sessionStorage.clear()" title="Encerrar sessão e voltar para a página inicial">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button type="button" class="button-chamado" onclick="abrirModalChamado()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          <span>Abrir Chamado</span>
+        </button>
+
+        <a href="../index.html" class="button-exit" onclick="sessionStorage.clear()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
             <polyline points="16 17 21 12 16 7" />
             <line x1="21" y1="12" x2="9" y2="12" />
           </svg>
           <span>Sair</span>
         </a>
+
         <div class="user-profile">
           <div class="user-avatar" id="sidebar-user-avatar"></div>
           <div class="user-info">
@@ -83,6 +90,7 @@
             <option value="2">Servidor PACS 02 – Contingência</option>
             <option value="3">Servidor PACS 03 – Indexação DICOM</option>
           </select>
+          <button type="button" id="btn-gerar-relatorio" class="topbar-button btn-gerar-relatorio">Gerar relatório</button>
           <a href="../index.html" class="topbar-button">Página Inicial</a>
         </div>
       </header>
@@ -175,6 +183,7 @@
 
               <!-- Preenchido via JavaScript (renderizarRanking) -->
               <ol class="ranking-list" id="ranking-rede-lista"></ol>
+
             </article>
 
           </section>
@@ -183,5 +192,24 @@
     </main>
 
   </div>
+  <!-- Modal de confirmação do relatório -->
+  <dialog id="modal-relatorio-rede" class="modal-relatorio" aria-labelledby="relatorio-titulo">
+    <div class="modal-relatorio-icone">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="8" y1="13" x2="16" y2="13"/>
+                <line x1="8" y1="17" x2="16" y2="17"/>
+              </svg>
+    </div>
+    <h2 id="relatorio-titulo">Gerar relatório de rede?</h2>
+    <p id="relatorio-descricao">O relatório da máquina selecionada será gerado em PDF e enviado automaticamente ao Slack.</p>
+    <p>Deseja continuar?</p>
+    <p id="relatorio-status" role="status"></p>
+    <div class="modal-relatorio-acoes">
+      <button type="button" id="btn-cancelar-relatorio" class="btn-relatorio-cancelar">Cancelar</button>
+      <button type="button" id="btn-confirmar-relatorio" class="btn-relatorio-confirmar">Confirmar</button>
+    </div>
+  </dialog>
 </body>
 </html>

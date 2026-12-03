@@ -35,7 +35,7 @@
 
     // Atualização automática (polling) em milissegundos. 0 = desativado.
     // Para "tempo real", use por exemplo 5000 (recarrega tudo a cada 5 segundos).
-    intervaloAtualizacaoMs: 0,
+    intervaloAtualizacaoMs: 5000,
 
     // Limiares de utilização da banda (%).
     // O de 85% é o limiar crítico citado no relatório da Sprint 3 (tabela `parametro`);
@@ -253,11 +253,6 @@
    * @param {string} servidorId
    * @returns {Promise<object>}
    */
-
-  /* ========================================================================
-   * 4. DADOS MOCKADOS  ◄◄◄ REMOVER ESTA SEÇÃO AO INTEGRAR A API
-   *    Valores fictícios e determinísticos (sempre iguais para o mesmo servidor).
-   * ====================================================================== */
 
   const MOCK_PONTOS_TRAFEGO = 30;   // 30 pontos x 1 min = 30 min
   const MOCK_PONTOS_LAT_HIST = 15;  // 15 min medidos
@@ -957,7 +952,101 @@ try {
     carregarPainel(servidorAtual());
 
     if (CONFIG.intervaloAtualizacaoMs > 0) {
-      setInterval(() => carregarPainel(servidorAtual()), CONFIG.intervaloAtualizacaoMs);
-    }
+
+    setInterval(() => {
+
+        carregarPainel(servidorAtual());
+
+        console.log(
+            "Dashboard atualizada às:",
+            new Date().toLocaleTimeString("pt-BR")
+        );
+
+    }, CONFIG.intervaloAtualizacaoMs);
+
+}
   });
 })();
+
+// Modal e integração com o serviço Python de relatórios.
+document.addEventListener('DOMContentLoaded', () => {
+  const gerar = document.getElementById('btn-gerar-relatorio');
+  const modal = document.getElementById('modal-relatorio-rede');
+  const cancelar = document.getElementById('btn-cancelar-relatorio');
+  const confirmar = document.getElementById('btn-confirmar-relatorio');
+  const descricao = document.getElementById('relatorio-descricao');
+  const status = document.getElementById('relatorio-status');
+  const seletor = document.getElementById('unit-selector');
+  if (![gerar, modal, cancelar, confirmar, descricao, status, seletor].every(Boolean)) {
+    console.error('Elementos do modal de relatório não encontrados.');
+    return;
+  }
+  let idEquipamento = null;
+  let processando = false;
+  gerar.addEventListener('click', () => {
+    if (processando) return;
+    idEquipamento = Number(seletor.value);
+    if (!Number.isInteger(idEquipamento) || idEquipamento <= 0) {
+      alert('Selecione um equipamento válido.');
+      return;
+    }
+    descricao.textContent = `O relatório de ${seletor.options[seletor.selectedIndex].text} será gerado em PDF e enviado automaticamente ao Slack.`;
+    status.textContent = '';
+    status.className = '';
+    modal.showModal();
+  });
+  cancelar.addEventListener('click', () => {
+    if (!processando) modal.close();
+});
+
+modal.addEventListener('close', () => {
+
+    processando = false;
+
+    confirmar.disabled = false;
+    cancelar.disabled = false;
+
+    confirmar.textContent = 'Confirmar';
+    cancelar.textContent = 'Cancelar';
+
+    status.textContent = '';
+    status.className = '';
+
+});
+  modal.addEventListener('cancel', evento => {
+    if (processando) evento.preventDefault();
+  });
+  confirmar.addEventListener('click', async () => {
+    if (processando) return;
+    processando = true;
+    confirmar.disabled = cancelar.disabled = true;
+    confirmar.textContent = 'Gerando...';
+    status.className = '';
+    status.textContent = 'Gerando relatório e enviando ao Slack...';
+    try {
+      const resposta = await fetch('/dashboardRede/gerarRelatorio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_equipamento: idEquipamento })
+      });
+      const dados = await resposta.json();
+      if (!resposta.ok || !dados.sucesso) {
+        throw new Error(dados.mensagem || dados.erro || `Erro na geração (${resposta.status}).`);
+      }
+      status.className = 'sucesso';
+      status.textContent = 'Relatório enviado com sucesso!';
+      confirmar.textContent = 'Enviado!';
+
+      processando = false;
+      cancelar.disabled = false;
+      cancelar.textContent = 'Fechar';
+    } catch (erro) {
+      console.error('Erro no relatório:', erro);
+      status.className = 'erro';
+      status.textContent = erro.message === 'Failed to fetch' ? '"Não foi possível conectar ao servidor de relatórios."' : erro.message;
+      processando = false;
+      confirmar.disabled = cancelar.disabled = false;
+      confirmar.textContent = 'Confirmar';
+    }
+  });
+});

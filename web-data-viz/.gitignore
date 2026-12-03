@@ -2,5 +2,8 @@
 node_modules
 package-lock.json
 
-
 .github
+.env.dev
+
+# Artefatos Python / relatórios gerados localmente
+monitoramento-python-hardware/

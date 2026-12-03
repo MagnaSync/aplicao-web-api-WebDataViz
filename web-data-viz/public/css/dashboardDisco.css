@@ -1,0 +1,729 @@
+/* ==========================================================================
+   MagnaSync — Tela "Visão Disco" (Gestão Preditiva de Capacidade DICOM)
+   Arquivo: dashboardDisco.css
+   Mantém a sidebar do dashboard.css e organiza o layout limpo sem scroll.
+   ========================================================================== */
+
+.dash-content {
+  padding: 14px 22px;
+  background-color: #F6F8FB;
+}
+
+.disco-view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding-right: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Cabeçalho Superior (Título + Seletor + Botão Relatório servidor)
+   -------------------------------------------------------------------------- */
+.disco-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.disco-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.disco-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748B;
+}
+
+.disco-header-left h1 {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  color: #0B192C;
+  line-height: 1.2;
+}
+
+.disco-header-left p {
+  margin: 0;
+  font-size: 12px;
+  color: #5B7396;
+}
+
+.disco-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.server-select-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 36px;
+  background-color: #ffffff;
+  border: 1px solid rgba(39, 62, 99, 0.16);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(11, 25, 44, 0.04);
+}
+
+.server-select-box select {
+  border: none;
+  background: transparent;
+  font-family: 'Inter', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #0B192C;
+  cursor: pointer;
+  outline: none;
+  padding-right: 6px;
+}
+
+.btn-relatorio-servidor {
+  height: 36px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 8px;
+  background-color: #0B192C;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.15s;
+}
+
+.btn-relatorio-servidor:hover {
+  background-color: #1A4A87;
+}
+
+/* --------------------------------------------------------------------------
+   Linha 1: 4 Cards de KPIs
+   -------------------------------------------------------------------------- */
+.disco-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.disco-kpi-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(39, 62, 99, 0.1);
+  border-radius: 10px;
+  padding: 10px 14px;
+  box-shadow: 0 1px 4px rgba(11, 25, 44, 0.03);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3px;
+}
+
+.disco-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.disco-kpi-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.disco-kpi-value {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  color: #0B192C;
+  line-height: 1.15;
+}
+
+.disco-kpi-sub {
+  font-size: 11.5px;
+  color: #475569;
+  font-weight: 500;
+}
+
+.disco-kpi-foot {
+  font-size: 10.5px;
+  color: #94A3B8;
+}
+
+.disco-kpi-progress {
+  width: 100%;
+  height: 4px;
+  background-color: #E2E8F0;
+  border-radius: 99px;
+  overflow: hidden;
+  margin-top: 3px;
+}
+
+.disco-kpi-progress-bar {
+  height: 100%;
+  background-color: #2563EB;
+  border-radius: 99px;
+  transition: width 0.3s ease;
+}
+
+.disco-kpi-pill {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 6px;
+  color: #475569;
+  font-size: 10.5px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.disco-kpi-status-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.disco-kpi-status-badge.warn {
+  background-color: #FEF3C7;
+  color: #B45309;
+}
+
+.disco-kpi-status-badge.critical {
+  background-color: #FEE2E2;
+  color: #B91C1C;
+}
+
+.disco-kpi-status-badge.safe {
+  background-color: #DCFCE7;
+  color: #15803D;
+}
+
+/* --------------------------------------------------------------------------
+   Linha 2: Projeção (65%) + Risco entre Servidores (35%)
+   -------------------------------------------------------------------------- */
+.disco-middle-grid {
+  display: grid;
+  grid-template-columns: 1.75fr 1fr;
+  gap: 12px;
+  flex: 1.25;
+  min-height: 0;
+}
+
+.disco-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(39, 62, 99, 0.1);
+  border-radius: 10px;
+  padding: 12px 16px;
+  box-shadow: 0 1px 4px rgba(11, 25, 44, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+
+.disco-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.disco-card-header h2 {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0B192C;
+}
+
+.disco-card-header small {
+  display: block;
+  font-size: 11px;
+  color: #64748B;
+  margin-top: 1px;
+}
+
+.badge-data-limite {
+  padding: 4px 12px;
+  border-radius: 6px;
+  background-color: #0B192C;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.limite-tag-inline {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #DC2626;
+  margin-bottom: -4px;
+  flex-shrink: 0;
+}
+
+.disco-card .chart-wrapper {
+  flex: 1;
+  min-height: 0;
+  margin-top: 0;
+}
+
+/* Lista de Risco entre Servidores PACS (Direita) */
+.servidores-risco-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 6px;
+}
+
+.risco-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.risco-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.risco-item-top strong {
+  color: #0B192C;
+  font-weight: 700;
+}
+
+.risco-item-top span {
+  color: #0B192C;
+  font-weight: 700;
+}
+
+.risco-bar-track {
+  width: 100%;
+  height: 7px;
+  background-color: #F1F5F9;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.risco-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.3s ease;
+}
+
+.risco-bar-fill.critico {
+  background-color: #E06D67;
+}
+
+.risco-bar-fill.atencao {
+  background-color: #E5A93B;
+}
+
+.risco-bar-fill.seguro {
+  background-color: #8496B0;
+}
+
+.risco-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: default;
+  transition: background-color 0.15s ease;
+}
+
+.risco-item:hover {
+  background-color: #F8FAFC;
+}
+
+/* Tooltip flutuante ao passar o mouse */
+.risco-item::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  right: 6px;
+  bottom: calc(100% + 4px);
+  background-color: #0B192C;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+  box-shadow: 0 4px 10px rgba(11, 25, 44, 0.18);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.risco-item:hover::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.servidores-risco-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px solid rgba(39, 62, 99, 0.08);
+  font-size: 11px;
+  color: #64748B;
+  flex-shrink: 0;
+}
+
+.servidores-online-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.servidores-online-dot i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #10B981;
+  display: inline-block;
+}
+
+.btn-ver-todos {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #273E63;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-ver-todos:hover {
+  color: #1A4A87;
+  text-decoration: underline;
+}
+
+/* --------------------------------------------------------------------------
+   Linha 3: Evolução do Consumo Diário (100% largura)
+   -------------------------------------------------------------------------- */
+.disco-bottom-row {
+  flex: 0.85;
+  min-height: 0;
+  display: flex;
+}
+
+.disco-bottom-row .disco-card {
+  width: 100%;
+}
+
+.select-periodo-consumo {
+  padding: 4px 10px;
+  border: 1px solid rgba(39, 62, 99, 0.16);
+  border-radius: 6px;
+  background-color: #ffffff;
+  color: #273E63;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+/* --------------------------------------------------------------------------
+   Modal: Relatório do Servidor (Visualização + Exportar + Fechar X)
+   -------------------------------------------------------------------------- */
+.modal-relatorio-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background-color: rgba(11, 25, 44, 0.65);
+  backdrop-filter: blur(2px);
+  z-index: 9998;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-relatorio-overlay.ativo {
+  display: flex;
+}
+
+.modal-relatorio-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(39, 62, 99, 0.2);
+  border-radius: 12px;
+  max-width: 620px;
+  width: 100%;
+  box-shadow: 0 24px 48px rgba(11, 25, 44, 0.28);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: fadeInModal 0.18s ease-out;
+}
+
+.modal-relatorio-header {
+  background-color: #0B192C;
+  color: #ffffff;
+  padding: 16px 20px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.modal-relatorio-tag {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #7EA8D8;
+  margin-bottom: 3px;
+}
+
+.modal-relatorio-header h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.btn-fechar-relatorio {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  font-size: 20px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-fechar-relatorio:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.modal-relatorio-body {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.relatorio-meta-bar {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  background-color: #F2F7FC;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #273E63;
+}
+
+.relatorio-tabela-resumo {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(39, 62, 99, 0.12);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.relatorio-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  border-bottom: 1px solid rgba(39, 62, 99, 0.08);
+}
+
+.relatorio-linha:last-child {
+  border-bottom: none;
+}
+
+.relatorio-linha:nth-child(odd) {
+  background-color: #F8FAFC;
+}
+
+.relatorio-linha span {
+  color: #475569;
+  font-weight: 500;
+}
+
+.relatorio-linha strong {
+  color: #0B192C;
+  font-weight: 700;
+}
+
+.relatorio-linha.destaque {
+  background-color: rgba(26, 74, 135, 0.08);
+}
+
+.relatorio-linha.destaque strong {
+  color: #1A4A87;
+}
+
+.relatorio-parecer-box {
+  background-color: #F2F7FC;
+  border-left: 3px solid #1A4A87;
+  padding: 10px 12px;
+  border-radius: 0 8px 8px 0;
+  font-size: 12px;
+  color: #273E63;
+  line-height: 1.45;
+}
+
+.relatorio-parecer-box strong {
+  display: block;
+  font-size: 11px;
+  color: #1A4A87;
+  margin-bottom: 3px;
+}
+
+.relatorio-parecer-box p {
+  margin: 0;
+}
+
+.modal-relatorio-footer {
+  padding: 12px 20px;
+  background-color: #F8FAFC;
+  border-top: 1px solid rgba(39, 62, 99, 0.1);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.btn-relatorio-exportar {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 18px;
+  border-radius: 8px;
+  border: none;
+  background-color: #1A4A87;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-relatorio-exportar:hover {
+  background-color: #143d73;
+}
+
+/* --------------------------------------------------------------------------
+   Responsividade
+   -------------------------------------------------------------------------- */
+@media (max-width: 1100px) {
+  .disco-view {
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .disco-kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .disco-middle-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .disco-card {
+    min-height: 240px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Modal: Todos os Servidores PACS ("Ver todos ->")
+   -------------------------------------------------------------------------- */
+.modal-servidores-card {
+  max-width: 720px;
+}
+
+.servidores-modal-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 65vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.servidor-modal-item {
+  background-color: #F8FAFC;
+  border: 1px solid rgba(39, 62, 99, 0.12);
+  border-radius: 10px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.servidor-modal-item:hover {
+  background-color: #ffffff;
+  border-color: #1A4A87;
+}
+
+.servidor-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.servidor-modal-info strong {
+  font-size: 14px;
+  color: #0B192C;
+  display: block;
+}
+
+.servidor-modal-info span {
+  font-size: 11.5px;
+  color: #64748B;
+}
+
+.servidor-modal-metricas {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  color: #273E63;
+}
+
+.btn-selecionar-servidor-modal {
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid #1A4A87;
+  background-color: #F2F7FC;
+  color: #1A4A87;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-selecionar-servidor-modal:hover {
+  background-color: #1A4A87;
+  color: #ffffff;
+}

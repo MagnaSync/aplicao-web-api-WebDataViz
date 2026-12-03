@@ -31,4 +31,10 @@ router.get("/rankingLatencia/:id_equipamento", function(req, res){
     dashboardRedeController.rankingLatencia(req, res);
 })
 
+router.post("/gerarRelatorio", function (req, res) {
+
+    dashboardRedeController.gerarRelatorio(req, res);
+
+});
+
 module.exports = router;

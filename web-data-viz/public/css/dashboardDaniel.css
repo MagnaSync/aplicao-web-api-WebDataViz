@@ -1,0 +1,437 @@
+/* ==========================================================================
+   MagnaSync — Dashboard Executiva Multi-Cliente & SLA (Admin Geral)
+   Arquivo: public/css/dashboardDaniel.css
+   Complementa public/css/dashboard.css mantendo a paleta oficial MagnaSync
+   ========================================================================== */
+
+.daniel-view {
+  gap: 14px;
+  padding-bottom: 18px;
+}
+
+.daniel-view .dash-card {
+  overflow: visible;
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Linha de 3 KPIs e Grade Central 2x2
+   -------------------------------------------------------------------------- */
+.daniel-kpi-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.daniel-charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+}
+
+.daniel-view .daniel-charts-grid .dash-card {
+  overflow: hidden;
+  min-height: 0;
+  flex-shrink: 1;
+}
+
+.daniel-card-tl {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.daniel-card-tr {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.daniel-card-bl {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.daniel-card-br {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.daniel-chart-card {
+  justify-content: space-between;
+}
+
+.daniel-chart-box {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+}
+
+.hospital-card {
+  max-width: 760px;
+}
+
+/* --------------------------------------------------------------------------
+   Modal de Detalhes do Hospital
+   -------------------------------------------------------------------------- */
+.audit-table tbody tr.row-clickable {
+  cursor: pointer;
+}
+
+.audit-table tbody tr.row-clickable:hover {
+  background-color: #eef4fc;
+}
+
+.audit-table tbody tr.row-divergencia.row-clickable:hover {
+  background-color: #fee2e2;
+}
+
+.daniel-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(11, 25, 44, 0.55);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1000;
+}
+
+.daniel-modal-card {
+  background-color: #ffffff;
+  border-radius: 12px;
+  border: 1px solid rgba(39, 62, 99, 0.16);
+  box-shadow: 0 20px 50px rgba(11, 25, 44, 0.25);
+  width: 100%;
+  max-width: 980px;
+  max-height: 85vh;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.daniel-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(39, 62, 99, 0.12);
+}
+
+.daniel-modal-header h2 {
+  font-size: 18px;
+  color: #0B192C;
+}
+
+.daniel-modal-header small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: #5B7396;
+}
+
+.daniel-modal-close {
+  border: 1px solid rgba(39, 62, 99, 0.2);
+  background: #F2F7FC;
+  color: #273E63;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.daniel-modal-close:hover {
+  background-color: #E2E8F0;
+  color: #0B192C;
+}
+
+.daniel-modal-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.daniel-modal-kpi {
+  background-color: #F8FAFC;
+  border: 1px solid rgba(39, 62, 99, 0.1);
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.daniel-modal-kpi span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #5B7396;
+  text-transform: uppercase;
+}
+
+.daniel-modal-kpi strong {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 20px;
+  color: #0B192C;
+}
+
+.modal-table-wrapper {
+  max-height: 360px;
+}
+
+/* --------------------------------------------------------------------------
+   Painéis de Relatório (Carteira de Clientes & Histórico de Incidentes)
+   -------------------------------------------------------------------------- */
+.audit-panel-card {
+  gap: 14px;
+}
+
+.audit-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.audit-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.audit-search-input {
+  padding: 7px 12px;
+  border: 1px solid rgba(39, 62, 99, 0.2);
+  border-radius: 8px;
+  background-color: #F8FAFC;
+  font-size: 12.5px;
+  color: #0B192C;
+  outline: none;
+  transition: all 0.2s ease;
+  min-width: 245px;
+}
+
+.audit-search-input:focus {
+  background-color: #ffffff;
+  border-color: #1A4A87;
+  box-shadow: 0 0 0 3px rgba(26, 74, 135, 0.12);
+}
+
+/* --------------------------------------------------------------------------
+   Tabelas de Carteira e Incidentes
+   -------------------------------------------------------------------------- */
+.table-scroll-wrapper {
+  width: 100%;
+  max-height: 460px;
+  overflow-x: auto;
+  overflow-y: auto;
+  border: 1px solid rgba(39, 62, 99, 0.12);
+  border-radius: 8px;
+}
+
+.audit-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.audit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  text-align: left;
+  background-color: #ffffff;
+}
+
+.audit-table thead th {
+  background-color: #F2F7FC;
+  color: #273E63;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(39, 62, 99, 0.14);
+  white-space: nowrap;
+}
+
+.audit-table tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(39, 62, 99, 0.08);
+  vertical-align: middle;
+  color: #0B192C;
+}
+
+.audit-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.audit-table tbody tr:hover {
+  background-color: #F8FAFC;
+}
+
+.audit-table tbody tr.row-divergencia {
+  background-color: #fff5f5;
+}
+
+.audit-table tbody tr.row-divergencia:hover {
+  background-color: #fee2e2;
+}
+
+.kpi-badge.bloqueio {
+  background-color: #fee2e2;
+  color: #7f1d1d;
+  border: 1px solid #fca5a5;
+}
+
+.gargalo-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background-color: #F2F7FC;
+  color: #1A4A87;
+  border: 1px solid rgba(26, 74, 135, 0.18);
+  white-space: nowrap;
+}
+
+.modal-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #273E63;
+  margin: 2px 0 -4px;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status-pill.delivered {
+  background-color: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+}
+
+.status-pill.in-progress {
+  background-color: #eef2ff;
+  color: #1A4A87;
+  border: 1px solid #c7d2fe;
+}
+
+.status-pill.open-ticket {
+  background-color: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.status-pill.canceled {
+  background-color: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #cbd5e1;
+}
+
+.status-pill.none {
+  background-color: #f8fafc;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+}
+
+.table-empty {
+  text-align: center;
+  padding: 28px 16px !important;
+  color: #8a9dbf !important;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   Seção Relatório Executivo & Ações
+   -------------------------------------------------------------------------- */
+.relatorio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.daniel-modal-sm {
+  max-width: 480px;
+}
+
+.daniel-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #334155;
+}
+
+.daniel-modal-body p {
+  margin: 0;
+}
+
+.daniel-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(39, 62, 99, 0.12);
+}
+
+/* --------------------------------------------------------------------------
+   Responsividade
+   -------------------------------------------------------------------------- */
+@media (max-width: 1100px) {
+  .daniel-kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .daniel-charts-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    flex: none;
+  }
+
+  .daniel-card-tl,
+  .daniel-card-tr,
+  .daniel-card-bl,
+  .daniel-card-br {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .daniel-modal-kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .daniel-chart-box {
+    min-height: 240px;
+  }
+
+  .audit-search-input {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .daniel-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
