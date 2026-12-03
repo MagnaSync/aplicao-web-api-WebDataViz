@@ -16,7 +16,7 @@ function definirDestino(cargo, hospital) {
     if (cargoNormalizado == "analista") {
         return "/dashboard/dashboardCpu.html";
     } else if (cargoNormalizado == "gestor" || cargoNormalizado == "gerente") {
-        return "/dashboard/dashboard.html";
+        return "/dashboard/dashboardDisco.html";
     } else if (cargoNormalizado == "administrador" || cargoNormalizado == "administracao") {
         if (hospital == 1) {
             return "/dashboard/dashboardDaniel.html";
