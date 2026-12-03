@@ -82,9 +82,9 @@ INSERT INTO cargo (funcao) VALUES
 ('Administração');
 
 -- Hospitais base (IDs 1 e 2)
-INSERT INTO hospital (nome, cnpj, telefone, email, cep, numero) VALUES
-('Hospital_MagnaSync', '00000000000000', '1100000000', 'magnasync@hospital.com', '00000000', '100'),
-('Hospital_das_Clinicas', '10000000000011', '1110000000', 'hospitaldasclinicas@hospital.com', '00000090', '101');
+INSERT INTO hospital (nome, cnpj, telefone, email) VALUES
+('Hospital_MagnaSync', '00000000000000', '1100000000', 'magnasync@hospital.com'),
+('Hospital_das_Clinicas', '10000000000011', '1110000000', 'hospitaldasclinicas@hospital.com');
 
 -- Endereços base
 INSERT INTO endereco (cep, logradouro, numero, complemento) VALUES

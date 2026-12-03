@@ -9,9 +9,7 @@ CREATE TABLE hospital (
     nome VARCHAR(150) NOT NULL,
     cnpj CHAR(14) NOT NULL,
     telefone VARCHAR(20) NOT NULL,
-    email VARCHAR(150) NOT NULL,
-    cep CHAR(8) NULL,
-    numero VARCHAR(45) NULL
+    email VARCHAR(150) NOT NULL
 );
 
 CREATE TABLE endereco (
@@ -152,15 +150,6 @@ CREATE TABLE processo_ram (
     data_hora DATETIME NOT NULL,
     FOREIGN KEY (fkEquipamento) REFERENCES equipamento(id),
     INDEX idx_processo_ram (fkEquipamento, data_hora)
-);
-
-CREATE TABLE relatorio (
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    tipo VARCHAR(45) NOT NULL,
-    status VARCHAR(20) NOT NULL DEFAULT 'PENDENTE',
-    data_solicitacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    fkEquipamento INT NOT NULL,
-    FOREIGN KEY (fkEquipamento) REFERENCES equipamento(id)
 );
 
 -- ============================================================
