@@ -146,6 +146,20 @@ function tempoAcumuladoAlerta(id_equipamento) {
     return database.executar(instrucao);
 }
 
+function gerarRelatorio(id_equipamento){
+    var instrucao = `
+        INSERT INTO relatorio (
+            tipo,
+            fkEquipamento
+        ) VALUES (
+            'processador',
+            ${id_equipamento}
+        );
+    `;
+
+    return database.executar(instrucao);
+}
+
 module.exports = {
     historicoDados,
     alertasCpu7dias,
@@ -154,5 +168,6 @@ module.exports = {
     rankingCpu,
     histogramaCpu,
     alertasPorDia,
-    tempoAcumuladoAlerta
+    tempoAcumuladoAlerta,
+    gerarRelatorio
 }

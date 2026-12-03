@@ -411,14 +411,16 @@ h4 {
 }
 
 .kpi-card {
-  padding: 10px 16px;
+  padding: 18px 20px;
+  min-height: 100px;
   background-color: #ffffff;
   border: 1px solid rgba(39, 62, 99, 0.12);
   border-radius: 8px;
   box-shadow: 0 2px 6px rgba(11, 25, 44, 0.04);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .kpi-card span {
@@ -520,39 +522,8 @@ h4 {
 }
 
 /* --------------------------------------------------------------------------
-   Telemetry Mini-KPIs & Chart Container (Inside Dash-Card)
+   Telemetry Mini-KPI Dots & Chart Container (Inside Dash-Card)
    -------------------------------------------------------------------------- */
-.telemetry-mini-kpis {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-  flex-shrink: 0;
-}
-
-.mini-kpi-item {
-  min-width: 0;
-  background-color: #F8FAFC;
-  border: 1px solid rgba(39, 62, 99, 0.1);
-  border-radius: 6px;
-  padding: 8px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  transition: all 0.2s ease;
-}
-
-.mini-kpi-item:hover {
-  background-color: #ffffff;
-  border-color: rgba(26, 74, 135, 0.35);
-  box-shadow: 0 2px 8px rgba(11, 25, 44, 0.05);
-}
-
-.mini-kpi-header {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .mini-kpi-dot {
   width: 8px;
   height: 8px;
@@ -579,29 +550,6 @@ h4 {
 .mini-kpi-dot.rede {
   background-color: #6366f1;
   box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
-}
-
-.mini-kpi-title {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #273E63;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-
-.mini-kpi-body {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.mini-kpi-body strong {
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 20px;
-  font-weight: 700;
-  color: #0B192C;
 }
 
 .chart-wrapper {
@@ -734,18 +682,10 @@ h4 {
   .dash-content {
     padding: 20px;
   }
-
-  .telemetry-mini-kpis {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 @media (max-width: 560px) {
   .kpi-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .telemetry-mini-kpis {
     grid-template-columns: 1fr;
   }
 
@@ -1171,31 +1111,57 @@ h4 {
 /* --------------------------------------------------------------------------
    Donut de Alertas Enviados & Posicionamento da Grade de Telemetria
    -------------------------------------------------------------------------- */
-.telemetry-grid > article:nth-of-type(2) {
+.kpi-card-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.telemetry-grid {
+  grid-template-rows: auto 1fr;
+}
+
+.telemetry-grid > .performance-card {
   grid-column: 1;
   grid-row: 1 / span 2;
 }
 
-.telemetry-grid > article:nth-of-type(3) {
+.telemetry-grid > .overview-side-kpis {
   grid-column: 2;
   grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.overview-side-kpis .kpi-card {
+  padding: 18px 20px;
+  min-height: 108px;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.overview-side-kpis .kpi-card strong {
+  font-size: 24px;
 }
 
 .telemetry-grid > .donut-card {
   grid-column: 2;
   grid-row: 2;
+  justify-content: space-between;
 }
 
 .donut-layout {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 18px;
 }
 
 .donut-wrapper {
   position: relative;
-  width: 130px;
-  height: 130px;
+  width: 140px;
+  height: 140px;
   flex-shrink: 0;
 }
 
@@ -1256,9 +1222,13 @@ h4 {
 }
 
 @media (max-width: 1100px) {
+  .telemetry-grid {
+    grid-template-rows: auto;
+  }
+
   .telemetry-grid > .donut-card,
-  .telemetry-grid > article:nth-of-type(2),
-  .telemetry-grid > article:nth-of-type(3) {
+  .telemetry-grid > .performance-card,
+  .telemetry-grid > .overview-side-kpis {
     grid-column: 1;
     grid-row: auto;
   }
@@ -1382,3 +1352,19 @@ h4 {
 .btn-chamado-sim:hover {
   background-color: #143d73;
 }
+
+/* Relatório de Visão Geral */
+.visao-relatorio-acoes { text-align: center; }
+.visao-relatorio-acoes:has(p:empty) { display: none; }
+#btn-relatorio-visao { background: #1A4A87; color: white; border-color: #1A4A87; white-space: nowrap; }
+#btn-relatorio-visao[hidden] { display: none; }
+.topbar-actions .select-unit { min-width: 0; }
+.topbar-actions .topbar-button { white-space: nowrap; }
+@media (max-width: 1100px) { .dash-topbar { height: auto; min-height: 56px; flex-wrap: wrap; gap: 8px; padding: 8px 16px; } .topbar-actions { flex-wrap: wrap; } }
+#btn-relatorio-visao:hover { background: #143d73; }
+#modal-relatorio-visao { border: 0; padding: 0; background: transparent; margin: auto; width: min(400px, calc(100% - 32px)); max-width: none; }
+#modal-relatorio-visao .modal-chamado-card { box-sizing: border-box; max-width: none; }
+#modal-relatorio-visao::backdrop { background: rgba(11,25,44,.65); backdrop-filter: blur(2px); }
+#relatorio-visao-status { color: #1A4A87; font-size: 13px; margin-top: 10px; }
+#relatorio-visao-erro { color: #b91c1c; }
+#modal-relatorio-visao button:disabled { opacity: .6; cursor: wait; }

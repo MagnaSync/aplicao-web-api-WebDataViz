@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MagnaSync – Dashboard Executiva do Admin Geral</title>
+  <link rel="icon" type="image/png" href="../assets/imgs/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/dashboardDaniel.css" />
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="../js/dashboardDaniel.js" defer></script>
+</head>
+<body>
+  <div class="dashboard-app">
+
+    <!-- ===================== SIDEBAR (única para as 3 telas) ===================== -->
+    <aside class="dash-sidebar">
+      <a href="../index.html" class="sidebar-logo" title="Voltar para a página inicial">
+        <img src="../assets/imgs/logo.png" alt="Logo MagnaSync" class="logo-img" />
+        <span>Magna<span>Sync</span></span>
+      </a>
+
+      <nav class="sidebar-nav" aria-label="Navegação do Admin Geral">
+        <a href="#overview" class="nav-link active">Dashboard</a>
+        <a href="#relatorio" class="nav-link">Relatórios</a>
+        <a href="#cadastrarHospital" class="nav-link">Cadastrar Hospital</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="../index.html" class="button-exit" onclick="sessionStorage.clear()" title="Encerrar sessão e voltar para a página inicial">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+          <span>Sair</span>
+        </a>
+        <div class="user-profile">
+          <div class="user-avatar" id="sidebar-user-avatar">AG</div>
+          <div class="user-info">
+            <span class="user-name" id="sidebar-user-name">Admin Geral MagnaSync</span>
+            <span class="user-role" id="sidebar-user-role">Governança Multi-Cliente</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===================== CONTEÚDO PRINCIPAL ===================== -->
+    <main class="dash-main">
+
+      <header class="dash-topbar">
+        <div class="unit-badge">
+          <div>
+            <div><strong id="topbar-escopo-titulo">Todos os Hospitais – Visão Global</strong></div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <select class="select-unit" id="hospital-selector" aria-label="Filtrar Dashboard por Hospital">
+            <option value="todos">Todos os Hospitais – Visão Global</option>
+          </select>
+          <a href="../index.html" class="topbar-button">Página Inicial</a>
+        </div>
+      </header>
+
+      <div class="dash-content">
+
+        <!-- ============================================================
+             TELA 1 — DASHBOARD: 3 KPIs operacionais e gráficos 2x2
+             ============================================================ -->
+        <section id="view-overview" class="dash-view daniel-view">
+          <div class="content-header">
+            <div>
+              <h1>Visão Geral dos Hospitais Monitorados</h1>
+              <p id="overview-subtitulo">Indicadores operacionais da MagnaSync · -- hospitais · -- servidores PACS</p>
+            </div>
+          </div>
+
+          <section class="kpi-grid daniel-kpi-grid">
+            <div class="kpi-card">
+              <span>Saúde da Coleta</span>
+              <div class="kpi-row">
+                <strong id="kpi-saude-coleta">--</strong>
+                <span class="kpi-badge up" id="kpi-saude-badge">-- DE -- ONLINE</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <span>MTTR da Semana</span>
+              <div class="kpi-row">
+                <strong id="kpi-mttr-semana">--</strong>
+                <span class="kpi-badge normal" id="kpi-mttr-tendencia">--% VS. SEM. ANTERIOR</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <span>Média de Chamados / Servidor</span>
+              <div class="kpi-row">
+                <strong id="kpi-media-chamados">--</strong>
+                <span class="kpi-badge normal" id="kpi-media-badge">-- CHAMADOS / -- PACS</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="daniel-charts-grid">
+            <article class="dash-card daniel-chart-card daniel-card-tl">
+              <div class="card-title">
+                <div>
+                  <h2>Chamados Abertos vs. Finalizados</h2>
+                  <small>Comparativo diário nos últimos 7 dias</small>
+                </div>
+              </div>
+              <div class="daniel-chart-box"><canvas id="chartChamadosDiarios"></canvas></div>
+            </article>
+
+            <article class="dash-card daniel-chart-card daniel-card-tr">
+              <div class="card-title">
+                <div>
+                  <h2>Evolução do MTTR</h2>
+                  <small>Tempo médio de resolução nas últimas 4 semanas (min)</small>
+                </div>
+              </div>
+              <div class="daniel-chart-box"><canvas id="chartEvolucaoMttr"></canvas></div>
+            </article>
+
+            <article class="dash-card daniel-chart-card daniel-card-bl">
+              <div class="card-title">
+                <div>
+                  <h2 id="titulo-ranking">Ranking de Clientes com Mais Problemas</h2>
+                  <small>Critério: Bloqueio (&times;3) + Crítico (&times;2) + Atenção (&times;1)</small>
+                </div>
+              </div>
+              <div class="daniel-chart-box"><canvas id="chartRankingIncidentes"></canvas></div>
+            </article>
+
+            <article class="dash-card daniel-chart-card daniel-card-br">
+              <div class="card-title">
+                <div>
+                  <h2>MTTR por Nível de Severidade</h2>
+                  <small>Tempo médio de resolução por criticidade (minutos)</small>
+                </div>
+              </div>
+              <div class="daniel-chart-box"><canvas id="chartMttrSeveridade"></canvas></div>
+            </article>
+          </section>
+        </section>
+
+        <!-- ============================================================
+             TELA 2 — RELATÓRIOS
+             ============================================================ -->
+        <section id="view-relatorio" class="dash-view daniel-view" style="display: none;">
+          <div class="content-header">
+            <div>
+              <h1>Relatório de Clientes</h1>
+              <p>Visão resumida dos hospitais monitorados, alertas críticos e chamados em aberto.</p>
+            </div>
+            <div class="relatorio-actions">
+              <button type="button" class="btn-primary" id="btn-exportar-pdf">Exportar PDF</button>
+            </div>
+          </div>
+
+          <article class="dash-card audit-panel-card">
+            <div class="audit-panel-header">
+              <div class="card-title">
+                <div>
+                  <h2>Resumo por Hospital</h2>
+                  <small>Clique em um hospital para ver o histórico detalhado</small>
+                </div>
+              </div>
+
+              <div class="audit-controls">
+                <input type="text" id="ipt-busca-hospital" class="audit-search-input" placeholder="Buscar hospital..." />
+              </div>
+            </div>
+
+            <div class="table-scroll-wrapper">
+              <table class="audit-table">
+                <thead>
+                  <tr>
+                    <th>Hospital</th>
+                    <th>Monitorado Desde</th>
+                    <th>Servidores PACS</th>
+                    <th>Alertas Críticos</th>
+                    <th>Chamados Abertos</th>
+                    <th>Principal Gargalo</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-relatorio-carteira">
+                  <tr><td colspan="6" class="table-empty">Carregando...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- ============================================================
+             TELA 3 — CADASTRAR HOSPITAL (mesma sidebar e topbar)
+             ============================================================ -->
+        <section id="view-cadastrarHospital" class="dash-view daniel-view" style="display: none;">
+          <div class="content-header">
+            <div>
+              <h1>Cadastrar Hospital</h1>
+              <p>Cadastre um novo cliente da MagnaSync. Ele passa a aparecer nos indicadores e relatórios.</p>
+            </div>
+          </div>
+
+          <div class="cadastro-grid">
+            <div class="dash-card cadastro-card hospital-card">
+              <div class="card-title"><h2 id="titulo-form-hospital">Novo Hospital</h2></div>
+
+              <div id="hospital-feedback" class="feedback-box" style="display: none;"></div>
+
+              <form id="form-hospital" class="cadastro-form" onsubmit="return false;" autocomplete="off">
+                <div class="form-group">
+                  <label for="hosp-nome">Nome do hospital</label>
+                  <input type="text" id="hosp-nome" maxlength="150" placeholder="Ex: Hospital Central" required />
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="hosp-cnpj">CNPJ</label>
+                    <input type="text" id="hosp-cnpj" maxlength="14" inputmode="numeric" pattern="\d{14}" title="Digite os 14 números do CNPJ, sem pontos ou traços" placeholder="Somente números (14 dígitos)" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="hosp-telefone">Telefone</label>
+                    <input type="tel" id="hosp-telefone" maxlength="20" placeholder="Ex: (11) 3456-7890" required />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="hosp-email">E-mail</label>
+                  <input type="email" id="hosp-email" maxlength="150" placeholder="Ex: contato@hospitalcentral.com.br" required />
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="hosp-cep">CEP</label>
+                    <input type="text" id="hosp-cep" maxlength="8" inputmode="numeric" pattern="\d{8}" title="Digite os 8 números do CEP, sem traço" placeholder="Somente números (8 dígitos)" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="hosp-numero">Número</label>
+                    <input type="text" id="hosp-numero" maxlength="10" placeholder="Ex: 1200" required />
+                  </div>
+                </div>
+
+                <div class="form-row-2" id="row-representante-senha">
+                  <div class="form-group">
+                    <label for="hosp-representante">Nome do representante</label>
+                    <input type="text" id="hosp-representante" maxlength="100" placeholder="Ex: Nome completo do representante" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="hosp-senha">Senha de Acesso</label>
+                    <div class="pass-wrapper">
+                      <input type="password" id="hosp-senha" maxlength="100" placeholder="Mínimo 6 caracteres" required />
+                      <button type="button" class="btn-toggle-eye" id="toggle-hosp-senha" title="Mostrar/ocultar senha">&#128065;</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button type="button" id="btn-limpar-hospital" class="btn-secondary">Limpar</button>
+                  <button type="button" id="btn-cadastrar-hospital" class="btn-primary">Cadastrar Hospital</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="dash-card cadastro-card">
+              <div class="card-title">
+                <h2>Hospitais Cadastrados</h2>
+                <span class="badge-count" id="badge-total-hospitais">0 hospitais</span>
+              </div>
+              <div class="funcionarios-list-container" id="hospitais-list-container"></div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- ===================== MODAL DE DETALHES DO HOSPITAL ===================== -->
+  <div id="modal-hospital" class="daniel-modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="modal-hosp-nome">
+    <div class="daniel-modal-card">
+      <div class="daniel-modal-header">
+        <div>
+          <h2 id="modal-hosp-nome">Hospital</h2>
+          <small id="modal-hosp-meta"></small>
+        </div>
+        <button type="button" class="daniel-modal-close" id="btn-fechar-modal" aria-label="Fechar modal">&times;</button>
+      </div>
+
+      <div class="daniel-modal-kpis">
+        <div class="daniel-modal-kpi">
+          <span>Servidores PACS</span>
+          <strong id="modal-hosp-maquinas">0</strong>
+        </div>
+        <div class="daniel-modal-kpi">
+          <span>Alertas Críticos</span>
+          <strong id="modal-hosp-alertas">0</strong>
+        </div>
+        <div class="daniel-modal-kpi">
+          <span>Chamados Abertos</span>
+          <strong id="modal-hosp-abertos">0</strong>
+        </div>
+        <div class="daniel-modal-kpi">
+          <span>Tempo Médio (MTTR)</span>
+          <strong id="modal-hosp-mttr">--</strong>
+        </div>
+      </div>
+
+      <h3 class="modal-section-title">Histórico de Incidentes</h3>
+
+      <div class="table-scroll-wrapper modal-table-wrapper">
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>Data / Hora</th>
+              <th>Servidor PACS</th>
+              <th>Componente</th>
+              <th>Severidade</th>
+              <th>Situação do Chamado</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-modal-hospital-incidentes">
+            <tr><td colspan="5" class="table-empty">Carregando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL DE EXPORTAÇÃO DE PDF ===================== -->
+  <div id="modal-exportar-pdf" class="daniel-modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="modal-pdf-titulo">
+    <div class="daniel-modal-card daniel-modal-sm">
+      <div class="daniel-modal-header">
+        <div>
+          <h2 id="modal-pdf-titulo">Exportar Relatório Executivo (PDF)</h2>
+          <small>Escolha como deseja receber o relatório consolidado dos Hospitais Monitorados.</small>
+        </div>
+        <button type="button" class="daniel-modal-close" id="btn-fechar-modal-pdf" aria-label="Fechar modal">&times;</button>
+      </div>
+
+      <div class="daniel-modal-body">
+        <p>Você pode baixar o arquivo <strong>relatorio-admin.pdf</strong> diretamente na sua máquina ou enviar uma cópia para o canal <strong>#relatorios-admin</strong> no Slack.</p>
+        <div id="modal-pdf-feedback" class="feedback-box" style="display: none;"></div>
+      </div>
+
+      <div class="daniel-modal-footer">
+        <button type="button" class="btn-secondary" id="btn-pdf-slack">Enviar para o Slack</button>
+        <button type="button" class="btn-primary" id="btn-pdf-baixar">Baixar na máquina</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

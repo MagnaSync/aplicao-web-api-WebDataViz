@@ -3,3 +3,8 @@ node_modules
 package-lock.json
 
 .github
+
+# Artefatos Python / relatórios gerados localmente
+monitoramento-python-hardware/__pycache__/
+monitoramento-python-hardware/.venv/
+monitoramento-python-hardware/relatorio-admin.pdf

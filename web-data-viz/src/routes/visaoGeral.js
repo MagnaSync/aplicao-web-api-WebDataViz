@@ -28,4 +28,8 @@ router.get("/trafegoRede/:id_equipamento", function(req, res){
 });
 
 
+router.post("/gerarRelatorio/:id_equipamento", function(req, res) {
+    visaoGeralController.gerarRelatorio(req, res);
+});
+
 module.exports = router;

@@ -1,15 +1,8 @@
--- Arquivo de apoio para criar as tabelas usadas pela API do MagnaSync.
--- Você precisa executar os comandos no banco de dados para criar as tabelas,
--- ter este arquivo aqui não significa que a tabela em seu BD estará como abaixo!
-
-/*
-comandos para mysql server
-*/
+-- Arquivo de criação das tabelas e views do banco MagnaSync (MySQL).
+-- Execute este arquivo primeiro; em seguida execute script-inserts-selects.sql.
 
 CREATE DATABASE IF NOT EXISTS magnasync;
 USE magnasync;
-
-
 
 CREATE TABLE hospital (
     id INT PRIMARY KEY AUTO_INCREMENT,
@@ -17,7 +10,8 @@ CREATE TABLE hospital (
     cnpj CHAR(14) NOT NULL,
     telefone VARCHAR(20) NOT NULL,
     email VARCHAR(150) NOT NULL,
-    numero VARCHAR(10) NOT NULL
+    cep CHAR(8) NULL,
+    numero VARCHAR(45) NULL
 );
 
 CREATE TABLE endereco (
@@ -27,16 +21,16 @@ CREATE TABLE endereco (
     numero VARCHAR(45) NOT NULL,
     complemento VARCHAR(45) NULL
 );
-    
+
 CREATE TABLE cargo (
     id INT PRIMARY KEY AUTO_INCREMENT,
     funcao VARCHAR(60) NOT NULL
 );
-	
+
 CREATE TABLE funcionario (
     id INT PRIMARY KEY AUTO_INCREMENT,
     nome VARCHAR(100) NOT NULL,
-    senha VARCHAR(155) NOT NULL,
+    senha VARCHAR(145) NOT NULL DEFAULT '1234',
     hospital_id INT NOT NULL,
     cargo_id INT NOT NULL,
     FOREIGN KEY (hospital_id) REFERENCES hospital(id),
@@ -53,6 +47,7 @@ CREATE TABLE contato (
 
 CREATE TABLE equipamento (
     id INT PRIMARY KEY AUTO_INCREMENT,
+    nome VARCHAR(100) NULL,
     fabricante VARCHAR(60) NULL,
     mac_adress CHAR(17) NOT NULL,
     hospital_id INT NOT NULL,
@@ -61,23 +56,22 @@ CREATE TABLE equipamento (
 
 CREATE TABLE unidade (
     id INT PRIMARY KEY AUTO_INCREMENT,
-    medida VARCHAR(45) UNIQUE not null
+    medida VARCHAR(45) UNIQUE NOT NULL
 );
 
 CREATE TABLE tipoComponente (
-	id INT PRIMARY KEY AUTO_INCREMENT,
-    tipo VARCHAR (45) unique not null
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    tipo VARCHAR(45) UNIQUE NOT NULL
 );
 
 CREATE TABLE componente (
-	id INT PRIMARY KEY AUTO_INCREMENT,
-    valor bigint,
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    valor BIGINT,
     fkTipo INT,
     fkUnidade INT,
     FOREIGN KEY (fkTipo) REFERENCES tipoComponente(id),
     FOREIGN KEY (fkUnidade) REFERENCES unidade(id)
 );
-
 
 CREATE TABLE comandos (
     id INT AUTO_INCREMENT,
@@ -98,6 +92,7 @@ CREATE TABLE parametro (
     FOREIGN KEY (fkEquipamento) REFERENCES equipamento(id),
     FOREIGN KEY (fkComponente) REFERENCES componente(id)
 );
+
 CREATE TABLE leitura (
     id INT PRIMARY KEY AUTO_INCREMENT,
     fkEquipamento INT NOT NULL,
@@ -106,11 +101,11 @@ CREATE TABLE leitura (
     valor DOUBLE NOT NULL,
     data_hora DATETIME NOT NULL,
     FOREIGN KEY (
-		fkMetrica,
+        fkMetrica,
         fkEquipamento,
         fkComponente
     ) REFERENCES parametro (
-		id,
+        id,
         fkEquipamento,
         fkComponente
     )
@@ -132,9 +127,8 @@ CREATE TABLE alerta (
 
 CREATE TABLE status_chamado (
     id INT PRIMARY KEY AUTO_INCREMENT,
-    descricao VARCHAR(20) NOT NULL 
+    descricao VARCHAR(20) NOT NULL
 );
-
 
 CREATE TABLE chamado (
     id INT PRIMARY KEY AUTO_INCREMENT,
@@ -148,107 +142,100 @@ CREATE TABLE chamado (
     FOREIGN KEY (fkStatus) REFERENCES status_chamado(id)
 );
 
-INSERT INTO unidade (medida) VALUES 
-('GB'),
-('MB'),
-('TB'),
-('NucleosFisicos'),
-('NucleosLogicos'),
-('%'),
-('Mhz'),
-('KB/s'), 
-('ms');
+CREATE TABLE processo_ram (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    fkEquipamento INT NOT NULL,
+    nome VARCHAR(100) NOT NULL,
+    pid INT NOT NULL,
+    instancias INT NOT NULL DEFAULT 1,
+    mb DOUBLE NOT NULL,
+    data_hora DATETIME NOT NULL,
+    FOREIGN KEY (fkEquipamento) REFERENCES equipamento(id),
+    INDEX idx_processo_ram (fkEquipamento, data_hora)
+);
 
-INSERT INTO tipoComponente (tipo) VALUES
-('Ram'),
-('Disco'),
-('Processador'),
-('Rede - Download'),
-('Rede - Upload'),
-('Rede - Latência');
+-- ============================================================
+-- VIEWS
+-- ============================================================
 
-INSERT INTO componente (valor, fkTipo, fkUnidade) VALUES
-(NULL, (SELECT id FROM tipoComponente WHERE tipo = 'Rede - Download'), (SELECT id FROM unidade WHERE medida = 'KB/s')),
-(NULL, (SELECT id FROM tipoComponente WHERE tipo = 'Rede - Upload'),   (SELECT id FROM unidade WHERE medida = 'KB/s')),
-(NULL, (SELECT id FROM tipoComponente WHERE tipo = 'Rede - Latência'), (SELECT id FROM unidade WHERE medida = 'ms'));
+-- View do histórico de leituras (a unidade vem de componente.fkUnidade)
+CREATE OR REPLACE VIEW vw_historico_leituras AS
+SELECT
+    l.id AS id_leitura,
+    h.nome AS hospital,
+    e.id AS id_equipamento,
+    e.mac_adress AS mac_address,
+    tc.tipo AS componente,
+    cmd.descricao AS metrica,
+    ROUND(l.valor, 2) AS valor_captura,
+    u.medida AS unidade,
+    l.data_hora AS data_hora
+FROM leitura l
+JOIN parametro p
+    ON l.fkMetrica = p.id
+    AND l.fkEquipamento = p.fkEquipamento
+    AND l.fkComponente = p.fkComponente
+JOIN equipamento e
+    ON l.fkEquipamento = e.id
+JOIN hospital h
+    ON e.hospital_id = h.id
+JOIN componente c
+    ON l.fkComponente = c.id
+JOIN tipoComponente tc
+    ON c.fkTipo = tc.id
+LEFT JOIN comandos cmd
+    ON p.metrica = cmd.id
+    AND cmd.fkTipo = tc.id
+LEFT JOIN unidade u
+    ON c.fkUnidade = u.id;
 
-
--- Comandos de monitoramento de cada tipo (é daqui que sai o 2º menu do Python)
--- Para criar uma nova opção de monitoramento, basta dar um INSERT aqui.
-INSERT INTO comandos (fkTipo, biblioteca, comando, descricao, fkUnidade) VALUES
-(1, 'psutil', 'virtual_memory.percent',   'Percentual de uso', 6),
-(1, 'psutil', 'virtual_memory.total',     'Total',             1),
-(1, 'psutil', 'virtual_memory.available', 'Disponível',        1),
-(2, 'psutil', 'disk_usage.percent',       'Percentual de uso', 6),
-(2, 'psutil', 'disk_usage.total',         'Total',             1),
-(2, 'psutil', 'disk_usage.free',          'Disponível',        1),
-(3, 'psutil', 'cpu_percent',              'Percentual de uso', 6),
-(3, 'psutil', 'cpu_freq',                 'Frequência atual',  7),
-(3, 'psutil', 'cpu_count',                'Núcleos lógicos',   5);
-
-insert into cargo (funcao) values
- 	("Gerente"), 
-	("Analista"),	
- 	("Administração");
-    
--- Hospital que está a máquina
-INSERT INTO hospital (nome, cnpj, telefone, email, cep, numero)
-VALUES ('Hospital_MagnaSync', '00000000000000', '1100000000', 'magnasync@hospital.com', '00000000', '100');
-INSERT INTO hospital (nome, cnpj, telefone, email, cep, numero)
-VALUES ('Hospital_das_Clinicas', '10000000000011', '1110000000', 'hospitaldasclinicas@hospital.com', '00000090', '101');
-    
-INSERT INTO categoria_alerta (classificacao) VALUES ('Atenção'), ('Crítico'), ('Bloqueio');
-
-insert into funcionario (nome, email, senha, hospital_id, cargo_id) values 
-("Carlos Magno", "carlosmagno@magnasync.com", "sptech", 1, 3);
-
-insert into funcionario (nome, email, senha, hospital_id, cargo_id) values 
-("Bianca Silva", "bianca@hospital.com", "sptech", 2, 1);
-  
-  -- Select que ve quando o alerta foi acionado
-  
-SELECT a.id, h.nome AS hospital, e.mac_adress, t.tipo AS componente,
-       ca.classificacao, l.valor, a.data_hora
+-- Views para a Dashboard Executiva e Relatório PDF (Admin Geral)
+CREATE OR REPLACE VIEW vw_incidentes AS
+SELECT
+    a.id AS alerta_id,
+    a.data_hora,
+    DATE_FORMAT(a.data_hora, '%d/%m/%Y %H:%i:%s') AS horario_alerta,
+    DATE_FORMAT(a.data_hora, '%Y-%m-%d %H:%i:%s') AS horario_alerta_iso,
+    h.id AS hospital_id,
+    h.nome AS nome_cliente,
+    e.id AS equipamento_id,
+    e.fabricante AS servidor_fabricante,
+    e.mac_adress,
+    tc.tipo AS componente,
+    ROUND(l.valor, 1) AS valor_leitura,
+    u.medida AS unidade_medida,
+    ca.classificacao AS severidade,
+    ch.id AS chamado_id,
+    ch.data_abertura,
+    ch.data_fim,
+    IFNULL(sc.descricao, 'Sem Chamado') AS status_chamado,
+    IF(
+        sc.descricao = 'Finalizado' AND ch.data_fim >= ch.data_abertura,
+        TIMESTAMPDIFF(MINUTE, ch.data_abertura, ch.data_fim),
+        NULL
+    ) AS tempo_resolucao_min
 FROM alerta a
 JOIN categoria_alerta ca ON ca.id = a.categoria_alerta_id
 JOIN leitura l ON l.id = a.leitura_id
 JOIN equipamento e ON e.id = l.fkEquipamento
 JOIN hospital h ON h.id = e.hospital_id
 JOIN componente c ON c.id = l.fkComponente
-JOIN tipoComponente t ON t.id = c.fkTipo
-ORDER BY a.data_hora DESC;
+JOIN tipoComponente tc ON tc.id = c.fkTipo
+JOIN unidade u ON u.id = c.fkUnidade
+LEFT JOIN chamado ch ON ch.fkAlerta = a.id
+LEFT JOIN status_chamado sc ON sc.id = ch.fkStatus
+WHERE h.id <> 1;
 
-select * from funcionario;
-
-select * from leitura;
-
-select * from equipamento;
-
-select cargo.funcao from magnasync.cargo;
-
-update cargo set funcao = "Engenharia Clínica" where id = 1;
-
-SELECT 
-    f.nome AS "Nome do funcionário", 
-    h.nome AS "Nome do Hospital", 
-    c.funcao AS "Função"
-FROM 
-    funcionario AS f
-JOIN 
-    cargo AS c ON f.cargo_id = c.id
-JOIN 
-    hospital AS h ON f.hospital_id = h.id;
-
-
-SELECT * FROM componente;
-
-SELECT a.id, h.nome AS hospital, e.mac_adress, t.tipo AS componente,
-       ca.classificacao, l.valor, a.data_hora
-FROM alerta a
-JOIN categoria_alerta ca ON ca.id = a.categoria_alerta_id
-JOIN leitura l ON l.id = a.leitura_id
-JOIN equipamento e ON e.id = l.fkEquipamento
-JOIN hospital h ON h.id = e.hospital_id
-JOIN componente c ON c.id = l.fkComponente
-JOIN tipoComponente t ON t.id = c.fkTipo
-ORDER BY a.data_hora DESC;
+CREATE OR REPLACE VIEW vw_hospitais_base AS
+SELECT
+    h.id AS hospital_id,
+    h.nome AS nome_cliente,
+    h.cnpj,
+    h.email,
+    COUNT(DISTINCT e.id) AS total_maquinas,
+    DATE_FORMAT(MIN(l.data_hora), '%d/%m/%Y') AS cliente_desde
+FROM hospital h
+LEFT JOIN equipamento e ON e.hospital_id = h.id
+LEFT JOIN leitura l ON l.fkEquipamento = e.id
+WHERE h.id <> 1
+GROUP BY h.id, h.nome, h.cnpj, h.email;

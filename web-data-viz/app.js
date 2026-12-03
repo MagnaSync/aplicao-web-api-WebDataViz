@@ -18,10 +18,12 @@ var app = express();
 var indexRouter = require("./src/routes/index");
 var usuarioRouter = require("./src/routes/usuarios");
 var hospitalRouter = require("./src/routes/hospital");
+var dashboardDanielRouter = require("./src/routes/dashboardDaniel");
 var dashboardpedroRouter = require("./src/routes/dashboardpedro");
 var cpuRouter = require("./src/routes/cpu");
-// var visaoGeralRouter = require("./scr/routes/visaoGeral")
+var visaoGeralRouter = require("./src/routes/visaoGeral");
 var dashboardRedeRouter = require("./src/routes/dashboardRede");
+var discoRouter = require("./src/routes/disco");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -32,10 +34,12 @@ app.use(cors());
 app.use("/", indexRouter);
 app.use("/usuarios", usuarioRouter);
 app.use("/hospital", hospitalRouter);
+app.use("/dashboardDaniel", dashboardDanielRouter);
 app.use("/dashboardpedro", dashboardpedroRouter);
 app.use("/cpu", cpuRouter);
-// app.use("/visaoGeral", visaoGeralRouter);
-app.use("/dashboardRede", dashboardRedeRouter); 
+app.use("/visaoGeral", visaoGeralRouter);
+app.use("/dashboardRede", dashboardRedeRouter);
+app.use("/disco", discoRouter);
 
 app.listen(PORTA_APP, function () {
     console.log(`

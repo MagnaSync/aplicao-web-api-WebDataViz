@@ -32,64 +32,10 @@ document.addEventListener('DOMContentLoaded', () => {
     return { nivel: 0, texto: 'Estável', badgeClass: 'kpi-badge up', dotClass: 'status-dot emerald' };
   }
 
-  // Servidores PACS e dados simulados de telemetria (CPU, RAM, disco, rede)
-  const servidoresPacsData = {
-    'pacs-01': {
-      labels: ['18:15', '18:20', '18:25', '18:30', '18:35', '18:40', '18:45', '18:50', '18:55', '19:00', '19:05', '19:15'],
-      cpu: [18, 22, 29, 25, 34, 28, 20, 22, 31, 26, 23, 24],
-      ram: [60, 61, 63, 62, 65, 68, 67, 65, 66, 64, 63, 64],
-      disco: [62, 62, 62, 63, 63, 63, 63, 63, 63, 64, 63, 63],
-      metricas: {
-        cpuPct: 24,
-        ramPct: 64,
-        discoPct: 63,
-        redeTaxa: '450 MB/s',
-        latenciaMs: 12,
-        perdaPct: 0,
-        saudeScore: 98
-      }
-    },
-    'pacs-02': {
-      labels: ['18:15', '18:20', '18:25', '18:30', '18:35', '18:40', '18:45', '18:50', '18:55', '19:00', '19:05', '19:15'],
-      cpu: [30, 32, 45, 41, 39, 44, 38, 36, 40, 42, 37, 38],
-      ram: [50, 52, 51, 54, 53, 55, 52, 53, 51, 52, 53, 52],
-      disco: [47, 47, 47, 48, 48, 48, 48, 48, 48, 49, 48, 48],
-      metricas: {
-        cpuPct: 38,
-        ramPct: 52,
-        discoPct: 48,
-        redeTaxa: '320 MB/s',
-        latenciaMs: 9,
-        perdaPct: 0,
-        saudeScore: 99
-      }
-    },
-    'pacs-03': {
-      labels: ['18:15', '18:20', '18:25', '18:30', '18:35', '18:40', '18:45', '18:50', '18:55', '19:00', '19:05', '19:15'],
-      cpu: [42, 48, 56, 65, 59, 62, 58, 60, 54, 57, 53, 55],
-      ram: [70, 72, 74, 78, 77, 79, 76, 75, 77, 78, 75, 76],
-      disco: [70, 70, 70, 71, 71, 71, 71, 72, 71, 71, 71, 71],
-      metricas: {
-        cpuPct: 55,
-        ramPct: 76,
-        discoPct: 71,
-        redeTaxa: '680 MB/s',
-        latenciaMs: 18,
-        perdaPct: 0,
-        saudeScore: 91
-      }
-    }
-  };
-
-  // Substitui os horários fixos por horários reais: 12 pontos, espaçados de 5s, terminando agora
   const INTERVALO_MS = 5000;
-  function formatarHora(date) {
-    return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  }
-  Object.values(servidoresPacsData).forEach((d) => {
-    const fim = Date.now();
-    d.labels = d.labels.map((_, i) => formatarHora(new Date(fim - (d.labels.length - 1 - i) * INTERVALO_MS)));
-  });
+  const servidoresPacsData = {'pacs-01': {labels: [], cpu: [], ram: [], disco: []}};
+  const historico = {};
+  function formatarHora(date) { return date.toLocaleTimeString('pt-BR'); }
 
   // Inicialização do Gráfico de Performance (Chart.js)
   const canvas = document.getElementById('chartPerformance');
@@ -260,185 +206,145 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Gráfico de Donut: alertas enviados por tipo (dados simulados por Servidor PACS)
-  const alertasPorServidor = {
-    'pacs-01': { 'CPU': 2, 'RAM': 3, 'Disco': 1, 'Rede': 1 },
-    'pacs-02': { 'CPU': 1, 'RAM': 1, 'Disco': 0, 'Rede': 2 },
-    'pacs-03': { 'CPU': 4, 'RAM': 5, 'Disco': 2, 'Rede': 1 }
-  };
-  const coresAlertas = { 'CPU': '#1A4A87', 'RAM': '#f59e0b', 'Disco': '#10b981', 'Rede': '#6366f1' };
-  let alertasChart = null;
+  // A distribuição de alertas ainda não possui uma rota própria.
+  const unitSelector = document.getElementById('unit-selector');
+  let requisicao = 0;
+  let ocupado = false;
+  function texto(id, valor) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = valor;
+  }
+  function classe(id, valor) {
+    const el = document.getElementById(id);
+    if (el) el.className = valor;
+  }
+  const semDados = {texto: 'Sem dados', nivel: -1, badgeClass: 'kpi-badge normal', dotClass: 'status-dot'};
+  async function buscar(rota, id) {
+    try {
+      const resposta = await fetch(`/visaoGeral/${rota}/${id}`);
+      if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
+      const dados = await resposta.json();
+      if (!Array.isArray(dados)) throw new Error('Resposta inesperada');
+      return dados;
+    } catch (erro) {
+      console.error(`Erro em ${rota}:`, erro);
+      return null;
+    }
+  }
+  function valor(dados) {
+    const v = dados?.[0]?.valor;
+    return v != null && Number.isFinite(Number(v)) ? Number(v) : null;
+  }
+  function percentual(v) { return v === null ? '--' : `${v.toFixed(1)}%`; }
+  function renderMetrica(nome, v, classificar) {
+    const status = v === null ? semDados : classificar(v);
+    texto(`kpi-${nome}-val`, percentual(v));
+    texto(`kpi-${nome}-badge`, status.texto);
+    classe(`kpi-${nome}-badge`, status.badgeClass);
+    return status;
+  }
+  async function sincronizarServidorInicial() {
+    if (typeof USAR_SIMULACAO_VISUAL !== 'undefined' && USAR_SIMULACAO_VISUAL) return;
+    if (!unitSelector) return;
+    const selecionado = unitSelector.value;
+    const id = Number(selecionado.replace('pacs-', ''));
+    const token = ++requisicao;
+    if (!Number.isSafeInteger(id) || id <= 0) return;
+    ocupado = true;
+    const titulo = document.querySelector('.unit-badge strong');
+    if (titulo) titulo.textContent = unitSelector.options[unitSelector.selectedIndex].text;
+    try {
+      const [incidentes, alertas, cpuDados, ramDados, discoDados, redeDados] = await Promise.all(
+        ['ultimoIncidente', 'qtdAlertas', 'usoCpu', 'usoRam', 'usoDisco', 'trafegoRede'].map(rota => buscar(rota, id))
+      );
+      if (token !== requisicao) return;
+      const incidente = incidentes?.[0];
+      texto('kpi-ultimo-incidente', incidente ? new Date(incidente.data_hora).toLocaleDateString('pt-BR') : incidentes ? 'Sem incidentes' : '--');
+      texto('kpi-incidente-componente', incidente?.componente ?? '--');
+      const total = alertas?.[0]?.Total_Alertas ?? '--';
+      texto('live-timer', total);
+      texto('donut-total', total);
+      const cpu = valor(cpuDados), ram = valor(ramDados), disco = valor(discoDados), rede = valor(redeDados);
+      renderMetrica('cpu', cpu, classificarCpu);
+      renderMetrica('ram', ram, classificarRam);
+      renderMetrica('disco', disco, classificarDisco);
+      texto('kpi-rede-val', rede === null ? '--' : `${rede.toFixed(2)} MB/s`);
+      texto('kpi-rede-badge', rede === null ? 'Sem dados' : 'Download');
+      classe('kpi-rede-badge', 'kpi-badge normal');
+      const pontos = historico[id] ||= {labels: [], cpu: [], ram: [], disco: []};
+      pontos.labels.push(formatarHora(new Date()));
+      pontos.cpu.push(cpu); pontos.ram.push(ram); pontos.disco.push(disco);
+      for (const lista of Object.values(pontos)) if (lista.length > 12) lista.shift();
+      if (performanceChart) {
+        performanceChart.data.labels = pontos.labels;
+        [pontos.cpu, pontos.ram, pontos.disco].forEach((lista, i) => performanceChart.data.datasets[i].data = lista);
+        performanceChart.update('none');
+      }
+    } finally { if (token === requisicao) ocupado = false; }
+  }
+  // === INÍCIO SIMULAÇÃO TEMPORÁRIA (REMOVER ANTES DE SUBIR) ===
+  const USAR_SIMULACAO_VISUAL = true;
+  function aplicarSimulacaoVisual() {
+    texto('kpi-ultimo-incidente', '01/12/2026');
+    texto('kpi-incidente-componente', 'PROCESSADOR');
+    texto('live-timer', '12');
+    texto('donut-total', '12');
 
-  function atualizarDonutAlertas(servidorId) {
-    const dados = alertasPorServidor[servidorId] || alertasPorServidor['pacs-01'];
-    const tipos = Object.keys(dados);
-    const valores = tipos.map((t) => dados[t]);
-    const total = valores.reduce((a, b) => a + b, 0);
+    renderMetrica('cpu', 64.2, classificarCpu);
+    renderMetrica('ram', 78.5, classificarRam);
+    renderMetrica('disco', 71.0, classificarDisco);
+    texto('kpi-rede-val', '42.80 MB/s');
+    texto('kpi-rede-badge', 'Download');
+    classe('kpi-rede-badge', 'kpi-badge normal');
 
-    const elTotal = document.getElementById('donut-total');
-    if (elTotal) elTotal.textContent = total;
+    if (performanceChart) {
+      performanceChart.data.labels = ['14:18', '14:19', '14:20', '14:21', '14:22', '14:23', '14:24', '14:25', '14:26', '14:27', '14:28', '14:29'];
+      performanceChart.data.datasets[0].data = [54, 58, 62, 69, 74, 71, 66, 63, 68, 72, 67, 64.2];
+      performanceChart.data.datasets[1].data = [68, 70, 71, 73, 75, 76, 77, 76, 78, 79, 78, 78.5];
+      performanceChart.data.datasets[2].data = [69, 69, 70, 70, 70, 70.5, 70.5, 70.8, 70.8, 71, 71, 71.0];
+      performanceChart.update('none');
+    }
 
-    const elKpiAlertas = document.getElementById('live-timer');
-    if (elKpiAlertas) elKpiAlertas.textContent = total;
+    const donutCanvas = document.getElementById('chartAlertasDonut');
+    const donutLegend = document.getElementById('donut-legend');
+    const itensDonut = [
+      { label: 'Processador', valor: 5, cor: '#1A4A87' },
+      { label: 'Memória RAM', valor: 3, cor: '#f59e0b' },
+      { label: 'Disco', valor: 2, cor: '#10b981' },
+      { label: 'Rede', valor: 2, cor: '#dc2626' }
+    ];
 
-    const legenda = document.getElementById('donut-legend');
-    if (legenda) {
-      legenda.innerHTML = tipos
-        .map((t) => `<li><span><i style="background:${coresAlertas[t]}"></i>${t}</span><b>${dados[t]}</b></li>`)
+    if (donutLegend) {
+      donutLegend.innerHTML = itensDonut
+        .map(item => `<li><span><i style="background:${item.cor}"></i>${item.label}</span><b>${item.valor}</b></li>`)
         .join('');
     }
 
-    if (alertasChart) {
-      alertasChart.data.labels = tipos;
-      alertasChart.data.datasets[0].data = valores;
-      alertasChart.update();
+    if (donutCanvas) {
+      new Chart(donutCanvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: itensDonut.map(i => i.label),
+          datasets: [{
+            data: itensDonut.map(i => i.valor),
+            backgroundColor: itensDonut.map(i => i.cor),
+            borderColor: '#ffffff',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '68%',
+          plugins: { legend: { display: false } }
+        }
+      });
     }
   }
+  aplicarSimulacaoVisual();
+  // === FIM SIMULAÇÃO TEMPORÁRIA ===
 
-  const canvasDonut = document.getElementById('chartAlertasDonut');
-  if (canvasDonut && typeof Chart !== 'undefined') {
-    alertasChart = new Chart(canvasDonut.getContext('2d'), {
-      type: 'doughnut',
-      data: {
-        labels: Object.keys(alertasPorServidor['pacs-01']),
-        datasets: [{
-          data: Object.values(alertasPorServidor['pacs-01']),
-          backgroundColor: Object.keys(alertasPorServidor['pacs-01']).map((t) => coresAlertas[t]),
-          borderColor: '#ffffff',
-          borderWidth: 2,
-          hoverOffset: 4
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: '68%',
-        plugins: { legend: { display: false } }
-      }
-    });
-  }
-  atualizarDonutAlertas('pacs-01');
-
-  // Seletor de Servidor PACS (atualiza todos os cards, KPIs e gráficos segundo a tabela GE HealthCare)
-  const unitSelector = document.getElementById('unit-selector');
-
-  function sincronizarServidorInicial() {
-    if (unitSelector) unitSelector.dispatchEvent(new Event('change'));
-  }
-
-  if (unitSelector) {
-    unitSelector.addEventListener('change', (e) => {
-      const selectedId = e.target.value;
-      const selectedName = e.target.options[e.target.selectedIndex].text;
-
-      const unitTitle = document.querySelector('.unit-badge strong');
-      if (unitTitle) {
-        unitTitle.textContent = selectedName;
-      }
-
-      const data = servidoresPacsData[selectedId];
-      atualizarDonutAlertas(selectedId);
-      if (!data) return;
-
-      const m = data.metricas;
-      const statusCpu = classificarCpu(m.cpuPct);
-      const statusRam = classificarRam(m.ramPct);
-      const statusDisco = classificarDisco(m.discoPct);
-      const statusRede = classificarRede(m.latenciaMs, m.perdaPct, false);
-
-      // 1. Mini-KPIs (CPU, RAM, Disco, Rede)
-      const cpuVal = document.getElementById('kpi-cpu-val');
-      const cpuBadge = document.getElementById('kpi-cpu-badge');
-      const ramVal = document.getElementById('kpi-ram-val');
-      const ramBadge = document.getElementById('kpi-ram-badge');
-      const discoVal = document.getElementById('kpi-disco-val');
-      const discoBadge = document.getElementById('kpi-disco-badge');
-      const redeVal = document.getElementById('kpi-rede-val');
-      const redeBadge = document.getElementById('kpi-rede-badge');
-
-      if (cpuVal) cpuVal.textContent = `${m.cpuPct}%`;
-      if (cpuBadge) {
-        cpuBadge.textContent = statusCpu.texto;
-        cpuBadge.className = statusCpu.badgeClass;
-      }
-
-      if (ramVal) ramVal.textContent = `${m.ramPct}%`;
-      if (ramBadge) {
-        ramBadge.textContent = statusRam.texto;
-        ramBadge.className = statusRam.badgeClass;
-      }
-
-      const discoOcupado = Math.min(100, Math.max(0, m.discoPct));
-      const discoLivre = +(100 - discoOcupado).toFixed(2);
-      const discoLivreEl = document.getElementById('kpi-disco-livre');
-
-      if (discoVal) discoVal.textContent = `${discoOcupado}%`;
-      if (discoLivreEl) discoLivreEl.textContent = `${discoLivre}%`;
-      if (discoBadge) {
-        discoBadge.textContent = statusDisco.texto;
-        discoBadge.className = statusDisco.badgeClass;
-      }
-
-      if (redeVal) redeVal.textContent = m.redeTaxa;
-      if (redeBadge) {
-        redeBadge.textContent = statusRede.texto;
-        redeBadge.className = statusRede.badgeClass;
-      }
-
-      // 2. Painel de Saúde Global do Servidor PACS
-      const gaugeScore = document.getElementById('gauge-score');
-      const gaugeLabel = document.getElementById('gauge-label');
-      const healthDiscoDot = document.getElementById('health-disco-dot');
-      const healthDiscoStatus = document.getElementById('health-disco-status');
-      const healthRedeDot = document.getElementById('health-rede-dot');
-      const healthRedeStatus = document.getElementById('health-rede-status');
-      const healthCpuRamDot = document.getElementById('health-cpu-ram-dot');
-      const healthCpuRamStatus = document.getElementById('health-cpu-ram-status');
-
-      if (gaugeScore) {
-        gaugeScore.innerHTML = `${m.saudeScore}<small>%</small>`;
-      }
-
-      const piorNivelGeral = Math.max(statusCpu.nivel, statusRam.nivel, statusDisco.nivel, statusRede.nivel);
-      if (gaugeLabel) {
-        if (piorNivelGeral >= 2) {
-          gaugeLabel.textContent = 'Estado Crítico';
-          gaugeLabel.className = 'gauge-label critical';
-        } else if (piorNivelGeral === 1) {
-          gaugeLabel.textContent = 'Requer Atenção';
-          gaugeLabel.className = 'gauge-label warn';
-        } else {
-          gaugeLabel.textContent = 'Limite Seguro';
-          gaugeLabel.className = 'gauge-label';
-        }
-      }
-
-      if (healthDiscoDot) healthDiscoDot.className = statusDisco.dotClass;
-      if (healthDiscoStatus) {
-        healthDiscoStatus.textContent = `${statusDisco.texto} (${discoOcupado}% ocupado)`;
-      }
-
-      if (healthRedeDot) healthRedeDot.className = statusRede.dotClass;
-      if (healthRedeStatus) {
-        healthRedeStatus.textContent = `${m.latenciaMs} ms · ${m.perdaPct}% perda (${statusRede.texto})`;
-      }
-
-      const piorCpuRam = statusRam.nivel >= statusCpu.nivel ? statusRam : statusCpu;
-      if (healthCpuRamDot) healthCpuRamDot.className = piorCpuRam.dotClass;
-      if (healthCpuRamStatus) {
-        healthCpuRamStatus.textContent = `CPU ${m.cpuPct}% · RAM ${m.ramPct}% (${piorCpuRam.texto})`;
-      }
-
-      // 3. Gráfico de Performance (Chart.js)
-      if (performanceChart) {
-        performanceChart.data.labels = data.labels;
-        performanceChart.data.datasets[0].data = data.cpu;
-        performanceChart.data.datasets[1].data = data.ram;
-        performanceChart.data.datasets[2].data = data.disco;
-        performanceChart.update();
-      }
-    });
-  }
+  if (unitSelector) unitSelector.addEventListener('change', sincronizarServidorInicial);
 
   // Perfil do usuário autenticado no rodapé da barra lateral
   function atualizarPerfilSidebar() {
@@ -462,31 +368,7 @@ document.addEventListener('DOMContentLoaded', () => {
   atualizarPerfilSidebar();
   sincronizarServidorInicial();
 
-  // Simula novas leituras de telemetria a cada 5s
-  function variar(valor, passo, min = 0, max = 100) {
-    const novo = valor + (Math.random() * 2 - 1) * passo;
-    return Math.round(Math.min(max, Math.max(min, novo)));
-  }
-
-  setInterval(() => {
-    const agora = formatarHora(new Date());
-
-    Object.values(servidoresPacsData).forEach((d) => {
-      const m = d.metricas;
-      m.cpuPct = variar(m.cpuPct, 6);
-      m.ramPct = variar(m.ramPct, 3);
-      m.discoPct = variar(m.discoPct, 0.5);
-      m.latenciaMs = variar(m.latenciaMs, 4, 1, 120);
-
-      // janela deslizante: remove o ponto mais antigo e adiciona o novo
-      d.labels.shift(); d.labels.push(agora);
-      d.cpu.shift();    d.cpu.push(m.cpuPct);
-      d.ram.shift();    d.ram.push(m.ramPct);
-      d.disco.shift();  d.disco.push(m.discoPct);
-    });
-
-    sincronizarServidorInicial(); // reaproveita o handler que já atualiza tudo
-  }, INTERVALO_MS);
+  setInterval(() => { if (!ocupado) sincronizarServidorInicial(); }, INTERVALO_MS);
 
   // =========================================================================
   // NAVEGAÇÃO ENTRE VISÕES DO DASHBOARD (#overview, #cadastro, #relatorio, #suporte)
@@ -548,4 +430,54 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window.addEventListener('hashchange', handleUrlHash);
   handleUrlHash();
+});
+
+
+// Solicitação de relatório de Visão Geral
+ document.addEventListener('DOMContentLoaded', function () {
+    const seletor = document.getElementById('unit-selector');
+    const botao = document.getElementById('btn-relatorio-visao');
+    const modal = document.getElementById('modal-relatorio-visao');
+    const confirmar = document.getElementById('confirmar-relatorio-visao');
+    const cancelar = document.getElementById('cancelar-relatorio-visao');
+    const mensagem = document.getElementById('relatorio-visao-status');
+    const erroModal = document.getElementById('relatorio-visao-erro');
+    if (!seletor || !botao || !modal) return;
+    let idEquipamento = null;
+    let enviando = false;
+
+    botao.addEventListener('click', function () {
+        idEquipamento = Number(seletor.value.replace('pacs-', ''));
+        if (!Number.isSafeInteger(idEquipamento) || idEquipamento <= 0) {
+            mensagem.textContent = 'Selecione um equipamento válido.';
+            return;
+        }
+        document.getElementById('relatorio-visao-equipamento').textContent =
+            seletor.options[seletor.selectedIndex].text;
+        erroModal.textContent = '';
+        mensagem.textContent = '';
+        modal.showModal();
+    });
+    cancelar.addEventListener('click', function () { if (!enviando) modal.close(); });
+    modal.addEventListener('cancel', function (event) { if (enviando) event.preventDefault(); });
+    confirmar.addEventListener('click', async function () {
+        if (enviando) return;
+        enviando = true;
+        confirmar.disabled = cancelar.disabled = true;
+        confirmar.textContent = 'Solicitando...';
+        erroModal.textContent = '';
+        try {
+            const resposta = await fetch(`/visaoGeral/gerarRelatorio/${idEquipamento}`, { method: 'POST' });
+            if (!resposta.ok) throw new Error('Não foi possível confirmar a solicitação.');
+            const dados = await resposta.json();
+            mensagem.textContent = `Solicitação ${dados.id} registrada para o PACS ${idEquipamento}. Aguarde o envio ao Slack.`;
+            modal.close();
+        } catch (erro) {
+            erroModal.textContent = erro.message + ' Verifique o banco antes de tentar novamente.';
+        } finally {
+            enviando = false;
+            confirmar.disabled = cancelar.disabled = false;
+            confirmar.textContent = 'Confirmar';
+        }
+    });
 });
