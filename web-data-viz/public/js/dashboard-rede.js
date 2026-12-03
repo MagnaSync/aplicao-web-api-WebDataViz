@@ -909,8 +909,8 @@ try {
 
   /** Nome e cargo do usuário logado (mesma fonte usada no dashboard.js). */
   function atualizarPerfilSidebar() {
-    const nome = sessionStorage.getItem('NOME_USUARIO') || 'Visitante';
-    const cargo = sessionStorage.getItem('CARGO_USUARIO') || 'TI Hospitalar';
+    const nome = sessionStorage.getItem('NOME_USUARIO') || sessionStorage.NOME_USUARIO || 'Visitante';
+    const cargo = sessionStorage.getItem('CARGO_USUARIO') || sessionStorage.CARGO_USUARIO || 'TI Hospitalar';
 
     definirTexto('sidebar-user-name', nome);
     definirTexto('sidebar-user-role', cargo);
@@ -918,6 +918,12 @@ try {
     const partes = nome.trim().split(' ');
     const iniciais = partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : '');
     definirTexto('sidebar-user-avatar', iniciais.toUpperCase());
+
+    const linkAlertas = document.getElementById('nav-link-alertas');
+    if (linkAlertas) {
+      const ehGerente = cargo && cargo.trim().toLowerCase().includes('gerente');
+      linkAlertas.style.display = ehGerente ? 'flex' : 'none';
+    }
   }
 
   document.addEventListener('DOMContentLoaded', () => {

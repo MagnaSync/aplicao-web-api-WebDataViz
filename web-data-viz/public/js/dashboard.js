@@ -372,8 +372,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Perfil do usuário autenticado no rodapé da barra lateral
   function atualizarPerfilSidebar() {
-    const nomeUsuarioSessao = sessionStorage.getItem('NOME_USUARIO') || 'Visitante';
-    const cargoUsuarioSessao = sessionStorage.getItem('CARGO_USUARIO') || 'TI Hospitalar';
+    const nomeUsuarioSessao = sessionStorage.getItem('NOME_USUARIO') || sessionStorage.NOME_USUARIO || 'Visitante';
+    const cargoUsuarioSessao = sessionStorage.getItem('CARGO_USUARIO') || sessionStorage.CARGO_USUARIO || 'TI Hospitalar';
 
     const elUserName = document.getElementById('sidebar-user-name');
     const elUserRole = document.getElementById('sidebar-user-role');
@@ -387,9 +387,20 @@ document.addEventListener('DOMContentLoaded', () => {
         partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : '')
       ).toUpperCase();
     }
+
+    // Exibe o link da dashboard de Gestão de Alertas para todos os gerentes
+    const linkAlertas = document.getElementById('nav-link-alertas');
+    if (linkAlertas) {
+      const ehGerente = cargoUsuarioSessao && cargoUsuarioSessao.trim().toLowerCase().includes('gerente');
+      linkAlertas.style.display = ehGerente ? 'flex' : 'none';
+    }
   }
 
   atualizarPerfilSidebar();
+  document.addEventListener('DOMContentLoaded', atualizarPerfilSidebar);
+  sincronizarServidorInicial();
+
+  setInterval(() => { if (!ocupado) sincronizarServidorInicial(); }, INTERVALO_MS);
   (async () => {
     if (await carregarServidores()) {
       await sincronizarServidorInicial();

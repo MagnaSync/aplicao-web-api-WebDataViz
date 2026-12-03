@@ -562,13 +562,19 @@ async function carregarTela(id_equipamento) {
 
 /** Sidebar: nome, cargo e iniciais vindos do sessionStorage (mesmas chaves do dashboard.js). */
 function preencherUsuarioSidebar() {
-  const nome = sessionStorage.getItem('NOME_USUARIO') || 'Visitante';
-  const cargo = sessionStorage.getItem('CARGO_USUARIO') || 'TI Hospitalar';
+  const nome = sessionStorage.getItem('NOME_USUARIO') || sessionStorage.NOME_USUARIO || 'Visitante';
+  const cargo = sessionStorage.getItem('CARGO_USUARIO') || sessionStorage.CARGO_USUARIO || 'TI Hospitalar';
   const iniciais = nome.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
 
   document.getElementById('sidebar-user-name').textContent = nome;
   document.getElementById('sidebar-user-role').textContent = cargo;
   document.getElementById('sidebar-user-avatar').textContent = iniciais;
+
+  const linkAlertas = document.getElementById('nav-link-alertas');
+  if (linkAlertas) {
+    const ehGerente = cargo && cargo.trim().toLowerCase().includes('gerente');
+    linkAlertas.style.display = ehGerente ? 'flex' : 'none';
+  }
 }
 
 /** Registra a solicitação no MySQL; o Python gera o PDF posteriormente. */
