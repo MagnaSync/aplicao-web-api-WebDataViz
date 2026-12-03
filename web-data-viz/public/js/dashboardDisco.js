@@ -164,32 +164,8 @@ function configurarControles() {
 // ==========================================================================
 // ORQUESTRADOR DE DADOS (CONECTADO ÀS ROTAS /disco)
 // ==========================================================================
-function ehPerfilGerente() {
-  const cargo = (sessionStorage.CARGO_USUARIO || "Gerente de TI").toLowerCase();
-  return cargo.includes("gerente");
-}
-
-function aplicarPermissoesMenuSidebar() {
-  const isGerente = ehPerfilGerente();
-
-  // Oculta Visão CPU para Gerente na sidebar da própria dashboardDisco.html
-  document.querySelectorAll('.sidebar-nav a[href*="dashboardCpu.html"]').forEach((link) => {
-    link.style.display = isGerente ? "none" : "";
-  });
-
-  document.querySelectorAll('.sidebar-nav a[href*="dashboardDisco.html"]').forEach((link) => {
-    link.style.display = isGerente ? "" : "none";
-  });
-}
-
 document.addEventListener("DOMContentLoaded", async () => {
-  if (!ehPerfilGerente()) {
-    window.location.href = "dashboard.html";
-    return;
-  }
-
   preencherPerfilUsuario();
-  aplicarPermissoesMenuSidebar();
   configurarControles();
   await inicializarDadosReais();
 });

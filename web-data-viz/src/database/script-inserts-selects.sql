@@ -133,154 +133,109 @@ INSERT INTO contato (telefone, email, fkFuncionario) VALUES
 );
 
 -- ============================================================
--- DADOS DE DEMONSTRAÇÃO (HOSPITAIS, PACS, LEITURAS, ALERTAS, CHAMADOS)
+-- DADOS DE TELEMETRIA E DEMONSTRAÇÃO (3 SERVIDORES PACS - HOSPITAL DAS CLÍNICAS)
 -- ============================================================
 
--- Hospitais clientes (IDs 3 a 8)
-INSERT INTO hospital (id, nome, cnpj, telefone, email, cep, numero) VALUES
-(3, 'Hospital Albert Einstein',   '60765823000130', '(11) 2151-1233', 'ti.pacs@einstein.br',     '05652900', '627'),
-(4, 'Hospital Sírio-Libanês',     '61590410000124', '(11) 3394-5000', 'infra@hsl.org.br',        '01308050', '91'),
-(5, 'Hospital Santa Catarina',    '60922168000186', '(11) 3016-4133', 'suporte.dicom@hsc.org.br','01310200', '200'),
-(6, 'Hospital São Luiz Rede DOr', '06047087000139', '(11) 3040-1100', 'noc@rededor.com.br',      '04506000', '252'),
-(7, 'Hospital Oswaldo Cruz',      '60726502000189', '(11) 3549-1000', 'pacs.admin@haoc.com.br',  '01323001', '327'),
-(8, 'Hospital Das Dores',         '01234567891011', '(11) 11111-1111', 'hospitaldasdores@gmail.com', '01001000', '50');
-
--- Servidores PACS (equipamentos) de cada hospital cliente
+-- Servidores PACS (equipamentos 1 a 3 vinculados ao Hospital_das_Clinicas, id = 2)
 INSERT INTO equipamento (id, nome, fabricante, mac_adress, hospital_id) VALUES
-(1,  'PACS-Einstein-01',    'GE Centricity PACS-01',      '00:1B:44:11:3A:01', 3),
-(2,  'PACS-Einstein-02',    'GE Centricity PACS-02',      '00:1B:44:11:3A:02', 3),
-(3,  'DICOM-Einstein-03',   'Dell PowerEdge R750-DICOM',  '00:1B:44:11:3A:03', 3),
-(4,  'Archive-Einstein-04', 'HPE ProLiant DL380-Archive', '00:1B:44:11:3A:04', 3),
-(5,  'PACS-Sirio-01',       'GE PACS Storage-SL1',        '00:1B:44:22:4B:01', 4),
-(6,  'PACS-Sirio-02',       'Philips IntelliSpace-SL2',   '00:1B:44:22:4B:02', 4),
-(7,  'PACS-Sirio-03',       'Dell PowerEdge PACS-SL3',    '00:1B:44:22:4B:03', 4),
-(8,  'PACS-StaCatarina-01', 'GE Centricity PACS-SC1',     '00:1B:44:33:5C:01', 5),
-(9,  'PACS-StaCatarina-02', 'Lenovo ThinkSystem SR650',   '00:1B:44:33:5C:02', 5),
-(10, 'PACS-StaCatarina-03', 'Dell PACS Backup-SC3',       '00:1B:44:33:5C:03', 5),
-(11, 'PACS-SaoLuiz-01',     'GE PACS Central-RD1',        '00:1B:44:44:6D:01', 6),
-(12, 'PACS-SaoLuiz-02',     'HPE ProLiant PACS-RD2',      '00:1B:44:44:6D:02', 6),
-(13, 'PACS-OswaldoCruz-01', 'GE Centricity PACS-OC1',     '00:1B:44:55:7E:01', 7),
-(14, 'PACS-OswaldoCruz-02', 'Dell PACS Index-OC2',        '00:1B:44:55:7E:02', 7),
-(15, 'PACS-DasDores-01',    'GE PACS Legado-HD1',         '00:1B:44:66:8F:01', 8),
-(16, 'PACS-HC-01',          'GE Centricity PACS-HC1',     '00:1B:44:77:9A:01', 2);
+(1, 'Servidor PACS 01 – Armazenamento Principal', 'GE Centricity PACS-01',      '00:1B:44:11:3A:01', 2),
+(2, 'Servidor PACS 02 – Contingência',            'GE Centricity PACS-02',      '00:1B:44:11:3A:02', 2),
+(3, 'Servidor PACS 03 – Indexação DICOM',         'Dell PowerEdge R750-DICOM',  '00:1B:44:11:3A:03', 2);
 
--- Parâmetros de monitoramento (a tabela leitura exige esse cadastro antes)
+-- Parâmetros de monitoramento (metrica = id de comandos: RAM=1, Disco=4, CPU=7; Rede=NULL)
 INSERT INTO parametro (id, fkEquipamento, fkComponente, metrica) VALUES
-(1, 1,  6, 80),
-(1, 2,  6, 80),
-(1, 2,  8, 80),
-(1, 3,  3, 80),
-(1, 3,  6, 80),
-(1, 4,  7, 80),
-(1, 5,  6, 80),
-(1, 5,  8, 80),
-(1, 6,  3, 80),
-(1, 6,  8, 80),
-(1, 7,  7, 80),
-(1, 8,  3, 80),
-(1, 8,  6, 80),
-(1, 9,  3, 80),
-(1, 10, 8, 80),
-(1, 11, 6, 80),
-(1, 11, 7, 80),
-(1, 12, 7, 80),
-(1, 13, 6, 80),
-(1, 13, 8, 80),
-(1, 14, 6, 80),
-(1, 15, 6, 80),
-(1, 15, 7, 80),
-(1, 15, 8, 80),
-(1, 16, 6, 80);
+(1, 1, 1, NULL), (1, 1, 3, NULL), (1, 1, 6, 7), (1, 1, 7, 1), (1, 1, 8, 4),
+(1, 2, 1, NULL), (1, 2, 3, NULL), (1, 2, 6, 7), (1, 2, 7, 1), (1, 2, 8, 4),
+(1, 3, 1, NULL), (1, 3, 3, NULL), (1, 3, 6, 7), (1, 3, 7, 1), (1, 3, 8, 4);
 
--- Leituras iniciais (definem desde quando cada hospital é monitorado)
+-- Leituras iniciais (tempo de monitoramento do Hospital das Clínicas)
 INSERT INTO leitura (id, fkEquipamento, fkComponente, fkMetrica, valor, data_hora) VALUES
-(1, 16, 6, 1, 41.0, NOW() - INTERVAL 260 DAY),
-(2, 15, 6, 1, 43.0, NOW() - INTERVAL 240 DAY),
-(3, 13, 6, 1, 39.5, NOW() - INTERVAL 195 DAY),
-(4, 8,  6, 1, 40.2, NOW() - INTERVAL 150 DAY),
-(5, 1,  6, 1, 44.0, NOW() - INTERVAL 115 DAY),
-(6, 5,  6, 1, 38.7, NOW() - INTERVAL 70 DAY),
-(7, 11, 6, 1, 42.3, NOW() - INTERVAL 28 DAY);
+(1, 1, 6, 1, 41.0, NOW() - INTERVAL 120 DAY),
+(2, 2, 6, 1, 39.5, NOW() - INTERVAL 90 DAY),
+(3, 3, 6, 1, 43.2, NOW() - INTERVAL 60 DAY);
 
--- Telemetria recente (últimos 10 minutos) para Saúde da Coleta (15 de 16 servidores online)
+-- Telemetria recente (últimos minutos) para Visão Geral e Saúde da Coleta (3 de 3 online)
 INSERT INTO leitura (id, fkEquipamento, fkComponente, fkMetrica, valor, data_hora) VALUES
-(8,  1,  6, 1, 52.0, NOW() - INTERVAL 2 MINUTE),
-(9,  2,  6, 1, 48.5, NOW() - INTERVAL 3 MINUTE),
-(10, 3,  6, 1, 61.2, NOW() - INTERVAL 4 MINUTE),
-(11, 4,  7, 1, 58.0, NOW() - INTERVAL 2 MINUTE),
-(12, 5,  6, 1, 44.1, NOW() - INTERVAL 5 MINUTE),
-(13, 6,  8, 1, 63.4, NOW() - INTERVAL 3 MINUTE),
-(14, 7,  7, 1, 55.8, NOW() - INTERVAL 6 MINUTE),
-(15, 8,  6, 1, 49.0, NOW() - INTERVAL 2 MINUTE),
-(16, 9,  3, 1, 18.5, NOW() - INTERVAL 4 MINUTE),
-(17, 10, 8, 1, 67.0, NOW() - INTERVAL 5 MINUTE),
-(18, 11, 6, 1, 51.3, NOW() - INTERVAL 3 MINUTE),
-(19, 12, 7, 1, 60.2, NOW() - INTERVAL 7 MINUTE),
-(20, 13, 6, 1, 46.8, NOW() - INTERVAL 2 MINUTE),
-(21, 14, 6, 1, 43.9, NOW() - INTERVAL 4 MINUTE),
-(22, 16, 6, 1, 39.2, NOW() - INTERVAL 3 MINUTE);
+-- Servidor 1
+(4,  1, 6, 1, 64.2, NOW() - INTERVAL 2 MINUTE),
+(5,  1, 7, 1, 78.5, NOW() - INTERVAL 2 MINUTE),
+(6,  1, 8, 1, 71.0, NOW() - INTERVAL 2 MINUTE),
+(7,  1, 1, 1, 42.8, NOW() - INTERVAL 2 MINUTE),
+(8,  1, 3, 1, 18.4, NOW() - INTERVAL 2 MINUTE),
+-- Servidor 2
+(9,  2, 6, 1, 48.5, NOW() - INTERVAL 3 MINUTE),
+(10, 2, 7, 1, 61.3, NOW() - INTERVAL 3 MINUTE),
+(11, 2, 8, 1, 58.9, NOW() - INTERVAL 3 MINUTE),
+(12, 2, 1, 1, 36.4, NOW() - INTERVAL 3 MINUTE),
+(13, 2, 3, 1, 14.2, NOW() - INTERVAL 3 MINUTE),
+-- Servidor 3
+(14, 3, 6, 1, 55.1, NOW() - INTERVAL 4 MINUTE),
+(15, 3, 7, 1, 69.0, NOW() - INTERVAL 4 MINUTE),
+(16, 3, 8, 1, 66.4, NOW() - INTERVAL 4 MINUTE),
+(17, 3, 1, 1, 51.2, NOW() - INTERVAL 4 MINUTE),
+(18, 3, 3, 1, 22.0, NOW() - INTERVAL 4 MINUTE);
 
 -- Leituras que geraram alertas ao longo das últimas 4 semanas (Sem 1 a Sem 4)
 INSERT INTO leitura (id, fkEquipamento, fkComponente, fkMetrica, valor, data_hora) VALUES
 -- Semana 1 (22 a 28 dias atrás)
-(23, 1,  6, 1, 98.4, NOW() - INTERVAL 26 DAY - INTERVAL 4 HOUR),
-(24, 5,  8, 1, 93.1, NOW() - INTERVAL 24 DAY - INTERVAL 3 HOUR),
-(25, 8,  3, 1, 142.0, NOW() - INTERVAL 23 DAY - INTERVAL 2 HOUR),
-(26, 13, 6, 1, 83.5, NOW() - INTERVAL 22 DAY - INTERVAL 5 HOUR),
+(19, 1, 6, 1, 98.4,  NOW() - INTERVAL 26 DAY - INTERVAL 4 HOUR),
+(20, 2, 8, 1, 93.1,  NOW() - INTERVAL 24 DAY - INTERVAL 3 HOUR),
+(21, 3, 3, 1, 142.0, NOW() - INTERVAL 23 DAY - INTERVAL 2 HOUR),
+(22, 1, 7, 1, 83.5,  NOW() - INTERVAL 22 DAY - INTERVAL 5 HOUR),
 -- Semana 2 (15 a 21 dias atrás)
-(27, 2,  8, 1, 97.6, NOW() - INTERVAL 20 DAY - INTERVAL 3 HOUR),
-(28, 6,  8, 1, 91.8, NOW() - INTERVAL 18 DAY - INTERVAL 4 HOUR),
-(29, 9,  3, 1, 134.0, NOW() - INTERVAL 17 DAY - INTERVAL 2 HOUR),
-(30, 11, 7, 1, 84.2, NOW() - INTERVAL 16 DAY - INTERVAL 6 HOUR),
+(23, 2, 8, 1, 97.6,  NOW() - INTERVAL 20 DAY - INTERVAL 3 HOUR),
+(24, 3, 8, 1, 91.8,  NOW() - INTERVAL 18 DAY - INTERVAL 4 HOUR),
+(25, 1, 3, 1, 134.0, NOW() - INTERVAL 17 DAY - INTERVAL 2 HOUR),
+(26, 2, 7, 1, 84.2,  NOW() - INTERVAL 16 DAY - INTERVAL 6 HOUR),
 -- Semana 3 (8 a 14 dias atrás — semana anterior à atual)
-(31, 3,  6, 1, 96.9, NOW() - INTERVAL 13 DAY - INTERVAL 4 HOUR),
-(32, 7,  7, 1, 92.4, NOW() - INTERVAL 11 DAY - INTERVAL 3 HOUR),
-(33, 8,  6, 1, 90.8, NOW() - INTERVAL 10 DAY - INTERVAL 5 HOUR),
-(34, 15, 8, 1, 85.1, NOW() - INTERVAL 9 DAY - INTERVAL 2 HOUR),
+(27, 3, 6, 1, 96.9,  NOW() - INTERVAL 13 DAY - INTERVAL 4 HOUR),
+(28, 1, 7, 1, 92.4,  NOW() - INTERVAL 11 DAY - INTERVAL 3 HOUR),
+(29, 2, 6, 1, 90.8,  NOW() - INTERVAL 10 DAY - INTERVAL 5 HOUR),
+(30, 3, 8, 1, 85.1,  NOW() - INTERVAL 9 DAY - INTERVAL 2 HOUR),
 -- Semana 4 (últimos 7 dias — distribuído diariamente)
-(35, 1,  6, 1, 99.1, NOW() - INTERVAL 6 DAY - INTERVAL 3 HOUR),
-(36, 4,  7, 1, 93.2, NOW() - INTERVAL 6 DAY - INTERVAL 1 HOUR),
-(37, 5,  8, 1, 97.8, NOW() - INTERVAL 5 DAY - INTERVAL 4 HOUR),
-(38, 10, 8, 1, 84.9, NOW() - INTERVAL 5 DAY - INTERVAL 2 HOUR),
-(39, 2,  6, 1, 92.7, NOW() - INTERVAL 4 DAY - INTERVAL 5 HOUR),
-(40, 11, 6, 1, 90.5, NOW() - INTERVAL 4 DAY - INTERVAL 2 HOUR),
-(41, 8,  3, 1, 185.0, NOW() - INTERVAL 3 DAY - INTERVAL 4 HOUR),
-(42, 12, 7, 1, 83.4, NOW() - INTERVAL 3 DAY - INTERVAL 1 HOUR),
-(43, 3,  3, 1, 128.0, NOW() - INTERVAL 2 DAY - INTERVAL 3 HOUR),
-(44, 6,  3, 1, 62.5, NOW() - INTERVAL 2 DAY - INTERVAL 1 HOUR),
-(45, 1,  6, 1, 96.4, NOW() - INTERVAL 1 DAY - INTERVAL 4 HOUR),
-(46, 13, 8, 1, 82.9, NOW() - INTERVAL 1 DAY - INTERVAL 2 HOUR),
-(47, 5,  6, 1, 94.8, NOW() - INTERVAL 3 HOUR),
-(48, 14, 6, 1, 81.6, NOW() - INTERVAL 2 HOUR);
+(31, 1, 6, 1, 99.1,  NOW() - INTERVAL 6 DAY - INTERVAL 3 HOUR),
+(32, 2, 7, 1, 93.2,  NOW() - INTERVAL 6 DAY - INTERVAL 1 HOUR),
+(33, 3, 8, 1, 97.8,  NOW() - INTERVAL 5 DAY - INTERVAL 4 HOUR),
+(34, 1, 8, 1, 84.9,  NOW() - INTERVAL 5 DAY - INTERVAL 2 HOUR),
+(35, 2, 6, 1, 92.7,  NOW() - INTERVAL 4 DAY - INTERVAL 5 HOUR),
+(36, 3, 6, 1, 90.5,  NOW() - INTERVAL 4 DAY - INTERVAL 2 HOUR),
+(37, 1, 3, 1, 185.0, NOW() - INTERVAL 3 DAY - INTERVAL 4 HOUR),
+(38, 2, 7, 1, 83.4,  NOW() - INTERVAL 3 DAY - INTERVAL 1 HOUR),
+(39, 3, 3, 1, 128.0, NOW() - INTERVAL 2 DAY - INTERVAL 3 HOUR),
+(40, 2, 3, 1, 62.5,  NOW() - INTERVAL 2 DAY - INTERVAL 1 HOUR),
+(41, 1, 6, 1, 96.4,  NOW() - INTERVAL 1 DAY - INTERVAL 4 HOUR),
+(42, 3, 8, 1, 82.9,  NOW() - INTERVAL 1 DAY - INTERVAL 2 HOUR),
+(43, 1, 6, 1, 94.8,  NOW() - INTERVAL 3 HOUR),
+(44, 2, 6, 1, 81.6,  NOW() - INTERVAL 2 HOUR);
 
 -- Alertas vinculados às leituras (1 = Atenção, 2 = Crítico, 3 = Bloqueio)
 INSERT INTO alerta (id, data_hora, leitura_id, categoria_alerta_id) VALUES
-(1,  NOW() - INTERVAL 26 DAY - INTERVAL 4 HOUR, 23, 3),
-(2,  NOW() - INTERVAL 24 DAY - INTERVAL 3 HOUR, 24, 2),
-(3,  NOW() - INTERVAL 23 DAY - INTERVAL 2 HOUR, 25, 2),
-(4,  NOW() - INTERVAL 22 DAY - INTERVAL 5 HOUR, 26, 1),
-(5,  NOW() - INTERVAL 20 DAY - INTERVAL 3 HOUR, 27, 3),
-(6,  NOW() - INTERVAL 18 DAY - INTERVAL 4 HOUR, 28, 2),
-(7,  NOW() - INTERVAL 17 DAY - INTERVAL 2 HOUR, 29, 2),
-(8,  NOW() - INTERVAL 16 DAY - INTERVAL 6 HOUR, 30, 1),
-(9,  NOW() - INTERVAL 13 DAY - INTERVAL 4 HOUR, 31, 3),
-(10, NOW() - INTERVAL 11 DAY - INTERVAL 3 HOUR, 32, 2),
-(11, NOW() - INTERVAL 10 DAY - INTERVAL 5 HOUR, 33, 2),
-(12, NOW() - INTERVAL 9 DAY - INTERVAL 2 HOUR,  34, 1),
-(13, NOW() - INTERVAL 6 DAY - INTERVAL 3 HOUR,  35, 3),
-(14, NOW() - INTERVAL 6 DAY - INTERVAL 1 HOUR,  36, 2),
-(15, NOW() - INTERVAL 5 DAY - INTERVAL 4 HOUR,  37, 3),
-(16, NOW() - INTERVAL 5 DAY - INTERVAL 2 HOUR,  38, 1),
-(17, NOW() - INTERVAL 4 DAY - INTERVAL 5 HOUR,  39, 2),
-(18, NOW() - INTERVAL 4 DAY - INTERVAL 2 HOUR,  40, 2),
-(19, NOW() - INTERVAL 3 DAY - INTERVAL 4 HOUR,  41, 3),
-(20, NOW() - INTERVAL 3 DAY - INTERVAL 1 HOUR,  42, 1),
-(21, NOW() - INTERVAL 2 DAY - INTERVAL 3 HOUR,  43, 2),
-(22, NOW() - INTERVAL 2 DAY - INTERVAL 1 HOUR,  44, 1),
-(23, NOW() - INTERVAL 1 DAY - INTERVAL 4 HOUR,  45, 2),
-(24, NOW() - INTERVAL 1 DAY - INTERVAL 2 HOUR,  46, 1),
-(25, NOW() - INTERVAL 3 HOUR,                   47, 2),
-(26, NOW() - INTERVAL 2 HOUR,                   48, 1);
+(1,  NOW() - INTERVAL 26 DAY - INTERVAL 4 HOUR, 19, 3),
+(2,  NOW() - INTERVAL 24 DAY - INTERVAL 3 HOUR, 20, 2),
+(3,  NOW() - INTERVAL 23 DAY - INTERVAL 2 HOUR, 21, 2),
+(4,  NOW() - INTERVAL 22 DAY - INTERVAL 5 HOUR, 22, 1),
+(5,  NOW() - INTERVAL 20 DAY - INTERVAL 3 HOUR, 23, 3),
+(6,  NOW() - INTERVAL 18 DAY - INTERVAL 4 HOUR, 24, 2),
+(7,  NOW() - INTERVAL 17 DAY - INTERVAL 2 HOUR, 25, 2),
+(8,  NOW() - INTERVAL 16 DAY - INTERVAL 6 HOUR, 26, 1),
+(9,  NOW() - INTERVAL 13 DAY - INTERVAL 4 HOUR, 27, 3),
+(10, NOW() - INTERVAL 11 DAY - INTERVAL 3 HOUR, 28, 2),
+(11, NOW() - INTERVAL 10 DAY - INTERVAL 5 HOUR, 29, 2),
+(12, NOW() - INTERVAL 9 DAY - INTERVAL 2 HOUR,  30, 1),
+(13, NOW() - INTERVAL 6 DAY - INTERVAL 3 HOUR,  31, 3),
+(14, NOW() - INTERVAL 6 DAY - INTERVAL 1 HOUR,  32, 2),
+(15, NOW() - INTERVAL 5 DAY - INTERVAL 4 HOUR,  33, 3),
+(16, NOW() - INTERVAL 5 DAY - INTERVAL 2 HOUR,  34, 1),
+(17, NOW() - INTERVAL 4 DAY - INTERVAL 5 HOUR,  35, 2),
+(18, NOW() - INTERVAL 4 DAY - INTERVAL 2 HOUR,  36, 2),
+(19, NOW() - INTERVAL 3 DAY - INTERVAL 4 HOUR,  37, 3),
+(20, NOW() - INTERVAL 3 DAY - INTERVAL 1 HOUR,  38, 1),
+(21, NOW() - INTERVAL 2 DAY - INTERVAL 3 HOUR,  39, 2),
+(22, NOW() - INTERVAL 2 DAY - INTERVAL 1 HOUR,  40, 1),
+(23, NOW() - INTERVAL 1 DAY - INTERVAL 4 HOUR,  41, 2),
+(24, NOW() - INTERVAL 1 DAY - INTERVAL 2 HOUR,  42, 1),
+(25, NOW() - INTERVAL 3 HOUR,                   43, 2),
+(26, NOW() - INTERVAL 2 HOUR,                   44, 1);
 
 -- Chamados ao longo das 4 semanas (1 = Aberto, 2 = Em Andamento, 3 = Finalizado, 4 = Cancelado)
 INSERT INTO chamado (slack_canal_id, slack_mensagem_ts, data_abertura, data_fim, fkAlerta, fkStatus) VALUES

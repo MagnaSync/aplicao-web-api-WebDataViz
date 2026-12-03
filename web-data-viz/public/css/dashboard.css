@@ -313,6 +313,30 @@ h4 {
   background-color: #F2F7FC;
 }
 
+.topbar-button.btn-gerar-relatorio,
+.btn-gerar-relatorio {
+  padding: 7px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  background-color: #1A4A87;
+  color: #ffffff;
+  border: 1px solid #1A4A87;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.topbar-button.btn-gerar-relatorio:hover,
+.btn-gerar-relatorio:hover {
+  background-color: #143d73;
+  border-color: #143d73;
+}
+
 /* --------------------------------------------------------------------------
    Dashboard Body Content
    -------------------------------------------------------------------------- */

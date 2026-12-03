@@ -17,6 +17,7 @@
 
   <!-- Chart.js (mesma CDN usada no dashboard.html) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="../js/permissoesDashboard.js" defer></script>
   <script src="../js/dashboard-rede.js" defer></script>
 </head>
 <body>
@@ -31,11 +32,12 @@
 
       <!-- As demais telas vivem em dashboard.html e são abertas via hash (#overview etc.) -->
       <nav class="sidebar-nav" aria-label="Navegação do Dashboard">
-        <a href="./dashboard.html#overview" class="nav-link">Visão Geral</a>
+        <a href="dashboard.html#overview" class="nav-link">Visão Geral</a>
         <a href="dashboardCpu.html" class="nav-link">Visão CPU</a>
-        <a href="dashboardpedro.html" class="nav-link" aria-current="page">Visão RAM</a>
+        <a href="dashboardpedro.html" class="nav-link">Visão RAM</a>
         <a href="dashboard-rede.html" class="nav-link active" aria-current="page">Visão Rede</a>
-        <a href="./dashboard.html#cadastro" class="nav-link">Cadastro</a>
+        <a href="dashboardDisco.html" class="nav-link">Armazenamento DICOM</a>
+        <a href="dashboard.html#cadastro" class="nav-link">Cadastro</a>
       </nav>
 
       <div class="sidebar-footer">
@@ -85,15 +87,7 @@
             <option value="2">Servidor PACS 02 – Contingência</option>
             <option value="3">Servidor PACS 03 – Indexação DICOM</option>
           </select>
-          <button type="button" id="btn-gerar-relatorio" class="btn-relatorio-rede">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                <polyline points="14 2 14 8 20 8"/>
-                <line x1="8" y1="13" x2="16" y2="13"/>
-                <line x1="8" y1="17" x2="16" y2="17"/>
-              </svg>
-              Gerar relatório
-            </button>
+          <button type="button" id="btn-gerar-relatorio" class="topbar-button btn-gerar-relatorio">Gerar relatório</button>
           <a href="../index.html" class="topbar-button">Página Inicial</a>
         </div>
       </header>

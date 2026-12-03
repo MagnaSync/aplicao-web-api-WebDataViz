@@ -69,6 +69,36 @@ function trafegoRede(id_equipamento) {
     return ultimaLeituraComponente(id_equipamento, "Rede - Download");
 }
 
+function listarServidores() {
+    console.log("ACESSEI O VISAO GERAL MODEL - listarServidores()");
+
+    var instrucao = `
+        SELECT
+            id,
+            COALESCE(NULLIF(TRIM(nome), ''), fabricante, mac_adress) AS nome
+        FROM equipamento
+        ORDER BY id;
+    `;
+
+    return database.executar(instrucao);
+}
+
+function alertasPorComponente(id_equipamento) {
+    console.log("ACESSEI O VISAO GERAL MODEL - alertasPorComponente()");
+
+    var instrucao = `
+        SELECT
+            componente,
+            COUNT(DISTINCT alerta_id) AS qtd
+        FROM vw_incidentes
+        WHERE equipamento_id = ${id_equipamento}
+          AND data_hora >= NOW() - INTERVAL 7 DAY
+        GROUP BY componente;
+    `;
+
+    return database.executar(instrucao);
+}
+
 function gerarRelatorio(id_equipamento) {
     id_equipamento = Number(id_equipamento);
     if (!Number.isSafeInteger(id_equipamento) || id_equipamento <= 0) {
@@ -81,6 +111,8 @@ function gerarRelatorio(id_equipamento) {
     return database.executar(instrucao);
 }
 module.exports = {
+    listarServidores,
+    alertasPorComponente,
     gerarRelatorio,
     ultimoIncidente,
     qtdAlertas,

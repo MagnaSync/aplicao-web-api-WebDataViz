@@ -6,6 +6,4 @@ package-lock.json
 .env.dev
 
 # Artefatos Python / relatórios gerados localmente
-monitoramento-python-hardware/__pycache__/
-monitoramento-python-hardware/.venv/
-monitoramento-python-hardware/relatorio-admin.pdf
+monitoramento-python-hardware/
