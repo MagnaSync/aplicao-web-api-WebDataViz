@@ -28,32 +28,32 @@ INSERT INTO tipoComponente (tipo) VALUES
 ('Ram'),
 ('Disco'),
 ('Processador'),
-('Rede - Download'),
-('Rede - Upload'),
-('Rede - Latência'),
-('Rede - Download (%)'),
-('Rede - Upload (%)');
+('rede - download'),
+('rede - upload'),
+('rede - latencia'),
+('rede - download (%)'),
+('rede - upload (%)');
 
 -- Componentes de rede (IDs 1 a 5; valor fica NULL; fkTipo e fkUnidade vêm das tabelas acima)
 INSERT INTO componente (fkTipo, fkUnidade) VALUES
 (
-    (SELECT id FROM tipoComponente WHERE tipo = 'Rede - Download'),
+    (SELECT id FROM tipoComponente WHERE tipo = 'rede - download'),
     (SELECT id FROM unidade WHERE medida = 'MB/s')
 ),
 (
-    (SELECT id FROM tipoComponente WHERE tipo = 'Rede - Upload'),
+    (SELECT id FROM tipoComponente WHERE tipo = 'rede - upload'),
     (SELECT id FROM unidade WHERE medida = 'MB/s')
 ),
 (
-    (SELECT id FROM tipoComponente WHERE tipo = 'Rede - Latência'),
+    (SELECT id FROM tipoComponente WHERE tipo = 'rede - latencia'),
     (SELECT id FROM unidade WHERE medida = 'ms')
 ),
 (
-    (SELECT id FROM tipoComponente WHERE tipo = 'Rede - Download (%)'),
+    (SELECT id FROM tipoComponente WHERE tipo = 'rede - download (%)'),
     (SELECT id FROM unidade WHERE medida = '%')
 ),
 (
-    (SELECT id FROM tipoComponente WHERE tipo = 'Rede - Upload (%)'),
+    (SELECT id FROM tipoComponente WHERE tipo = 'rede - upload (%)'),
     (SELECT id FROM unidade WHERE medida = '%')
 );
 
