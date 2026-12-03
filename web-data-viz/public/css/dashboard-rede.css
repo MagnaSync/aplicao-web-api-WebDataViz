@@ -245,3 +245,59 @@
     grid-column: 2;
   }
 }
+
+/* Relatório: botão no rodapé do card do ranking */
+.rede-card-ranking { display: flex; flex-direction: column; }
+.relatorio-container { display: flex; justify-content: center; align-items: center; width: 100%; margin-top: auto; padding: 20px 0 5px; flex-shrink: 0; min-width: 0; }
+.btn-relatorio-rede {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    width: auto;
+    min-height: 32px;
+    padding: 7px 14px;
+
+    background-color: #1A4A87;
+    color: #FFFFFF;
+
+    border: none;
+    border-radius: 6px;
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+
+    white-space: nowrap;
+    flex-shrink: 0;
+
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.btn-relatorio-rede:hover {
+    background-color: #123661;
+}
+
+.btn-relatorio-rede:active {
+    transform: scale(0.98);
+}
+.modal-relatorio { width: 460px; max-width: 90vw; max-height: 90vh; overflow: auto; padding: 32px; margin: auto; background: #fff; color: #0B192C; border: 0; border-radius: 20px; text-align: center; font-family: 'Plus Jakarta Sans', sans-serif; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+.modal-relatorio:not([open]) { display: none; }
+.modal-relatorio::backdrop { background: rgba(11,25,44,.55); backdrop-filter: blur(4px); }
+.modal-relatorio-icone { display: flex; align-items: center; justify-content: center; width: 76px; height: 76px; margin: 0 auto 20px; background: #E8EFF8; color: #1A4A87; border-radius: 50%; }
+.modal-relatorio h2 { font-size: 22px; margin: 0 0 16px; }
+.modal-relatorio p { color: #64748B; font-size: 14px; line-height: 1.7; margin: 10px 0; }
+.modal-relatorio-acoes { display: flex; gap: 12px; margin-top: 26px; }
+.modal-relatorio-acoes button { flex: 1; min-height: 48px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.btn-relatorio-cancelar { background: #F1F5F9; color: #334155; }
+.btn-relatorio-cancelar:hover { background: #E2E8F0; }
+.btn-relatorio-confirmar { background: #1A4A87; color: #fff; }
+.btn-relatorio-confirmar:hover { background: #123661; }
+.btn-relatorio-rede:disabled, .modal-relatorio-acoes button:disabled { opacity: .6; cursor: not-allowed; }
+#relatorio-status:empty { display: none; }
+#relatorio-status { font-weight: 600; }
+#relatorio-status.erro { color: #DC2626; }
+#relatorio-status.sucesso { color: #16A34A; }
+
