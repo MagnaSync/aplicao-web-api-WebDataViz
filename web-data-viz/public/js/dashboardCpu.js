@@ -617,5 +617,5 @@ document.addEventListener('DOMContentLoaded', () => {
 
   setInterval(() => {
     carregarTela(seletor.value);
-}, 60000);
+}, 5000);
 });

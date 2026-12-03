@@ -8,6 +8,7 @@ function historicoDados(id_equipamento) {
             valor_captura AS valor
         FROM vw_historico_leituras
             WHERE componente = 'Processador'
+                AND metrica = 'Percentual de uso'
                 AND id_equipamento = ${id_equipamento}
                 AND data_hora >= NOW() - INTERVAL 60 MINUTE
                 AND data_hora <= NOW()
@@ -41,6 +42,7 @@ function usoMedioCpu(id_equipamento) {
         ROUND(AVG(valor_captura), 2) AS usoMedio
     FROM vw_historico_leituras
         WHERE componente = 'Processador'
+            AND metrica = 'Percentual de uso'
             AND id_equipamento = ${id_equipamento}
             AND data_hora >= NOW() - INTERVAL 60 MINUTE;`
     return database.executar(instrucao);
@@ -52,6 +54,7 @@ function picoCpu(id_equipamento){
         SELECT ROUND(MAX(valor_captura), 1) as Pico_Leituras 
             FROM vw_historico_leituras 
                 WHERE componente = "Processador" 
+                    AND metrica = 'Percentual de uso'
                     AND id_equipamento = ${id_equipamento}
                     AND data_hora >= NOW() - INTERVAL 60 MINUTE
                     AND data_hora <= NOW();`
@@ -77,7 +80,7 @@ function rankingCpu(id_equipamento) {
         FROM 
             vw_historico_leituras
         WHERE 
-            componente = 'Processador' AND id_equipamento = ${id_equipamento} AND data_hora >= NOW() - INTERVAL 7 DAY
+            componente = 'Processador' AND metrica = 'Percentual de uso' AND id_equipamento = ${id_equipamento} AND data_hora >= NOW() - INTERVAL 7 DAY
         GROUP BY 
             intervalo_30_min,
             componente,
@@ -100,6 +103,7 @@ function histogramaCpu(id_equipamento) {
             vw_historico_leituras
         WHERE 
             componente LIKE '%Processador%' 
+            AND metrica = 'Percentual de uso'
             AND valor_captura BETWEEN 0 AND 100 AND id_equipamento = ${id_equipamento} AND data_hora >= NOW() - INTERVAL 7 DAY
         GROUP BY 
             inicio_intervalo

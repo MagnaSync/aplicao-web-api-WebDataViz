@@ -4,42 +4,47 @@ function listarServidoresDisco(hospitalId) {
     var filtroHospital = hospitalId ? `WHERE e.hospital_id = ${Number(hospitalId)}` : "";
 
     var instrucaoSql = `
-        SELECT 
+        SELECT
             e.id AS idEquipamento,
             e.mac_adress AS macAddress,
+            COALESCE(NULLIF(TRIM(e.nome), ''), e.fabricante, CONCAT('Servidor PACS #', e.id)) AS nomeServidor,
             COALESCE(e.fabricante, CONCAT('Servidor PACS #', e.id)) AS fabricante,
             h.nome AS hospital,
-            c.id AS idComponente,
-            c.valor AS capacidadeTotalGb,
-            p.id AS idParametro,
-            COALESCE(p.metrica, 90) AS limiteCriticoPct,
+            COALESCE(
+                (
+                    SELECT MAX(c.valor)
+                    FROM parametro p
+                    JOIN componente c ON c.id = p.fkComponente
+                    JOIN tipoComponente tc ON tc.id = c.fkTipo
+                    JOIN unidade u ON u.id = c.fkUnidade
+                    WHERE p.fkEquipamento = e.id
+                      AND tc.tipo = 'Disco'
+                      AND u.medida = 'GB'
+                ),
+                1000
+            ) AS capacidadeTotalGb,
+            90 AS limiteCriticoPct,
             (
-                SELECT l.valor
-                FROM leitura l
-                WHERE l.fkEquipamento = e.id
-                  AND l.fkComponente = c.id
-                  AND l.valor <= 100
-                ORDER BY l.data_hora DESC
+                SELECT valor_captura
+                FROM vw_historico_leituras
+                WHERE id_equipamento = e.id
+                  AND componente = 'Disco'
+                  AND metrica = 'Percentual de uso'
+                ORDER BY data_hora DESC, id_leitura DESC
                 LIMIT 1
             ) AS ocupacaoAtualPct,
             (
-                SELECT l.data_hora
-                FROM leitura l
-                WHERE l.fkEquipamento = e.id
-                  AND l.fkComponente = c.id
-                  AND l.valor <= 100
-                ORDER BY l.data_hora DESC
+                SELECT data_hora
+                FROM vw_historico_leituras
+                WHERE id_equipamento = e.id
+                  AND componente = 'Disco'
+                  AND metrica = 'Percentual de uso'
+                ORDER BY data_hora DESC, id_leitura DESC
                 LIMIT 1
             ) AS ultimaLeitura
         FROM equipamento e
         JOIN hospital h ON h.id = e.hospital_id
-        JOIN parametro p ON p.fkEquipamento = e.id
-        JOIN componente c ON c.id = p.fkComponente
-        JOIN tipoComponente tc ON tc.id = c.fkTipo
-        JOIN unidade u ON u.id = c.fkUnidade
         ${filtroHospital}
-        ${filtroHospital ? "AND" : "WHERE"} tc.tipo = 'Disco'
-          AND u.medida = 'GB'
         ORDER BY e.id ASC;
     `;
 
@@ -49,19 +54,16 @@ function listarServidoresDisco(hospitalId) {
 
 function buscarHistoricoDiarioDisco(idEquipamento, dias = 30) {
     var instrucaoSql = `
-        SELECT 
-            DATE(l.data_hora) AS dataLeitura,
-            DATE_FORMAT(DATE(l.data_hora), '%d/%m') AS dataFormatada,
-            ROUND(MAX(l.valor), 2) AS ocupacaoPct,
-            MAX(c.valor) AS capacidadeTotalGb
-        FROM leitura l
-        JOIN componente c ON c.id = l.fkComponente
-        JOIN tipoComponente tc ON tc.id = c.fkTipo
-        WHERE l.fkEquipamento = ${Number(idEquipamento)}
-          AND tc.tipo = 'Disco'
-          AND l.valor <= 100
-          AND l.data_hora >= DATE_SUB(CURDATE(), INTERVAL ${Number(dias)} DAY)
-        GROUP BY DATE(l.data_hora), DATE_FORMAT(DATE(l.data_hora), '%d/%m')
+        SELECT
+            DATE(data_hora) AS dataLeitura,
+            DATE_FORMAT(DATE(data_hora), '%d/%m') AS dataFormatada,
+            ROUND(MAX(valor_captura), 2) AS ocupacaoPct
+        FROM vw_historico_leituras
+        WHERE id_equipamento = ${Number(idEquipamento)}
+          AND componente = 'Disco'
+          AND metrica = 'Percentual de uso'
+          AND data_hora >= DATE_SUB(CURDATE(), INTERVAL ${Number(dias)} DAY)
+        GROUP BY DATE(data_hora), DATE_FORMAT(DATE(data_hora), '%d/%m')
         ORDER BY dataLeitura ASC;
     `;
 
@@ -71,17 +73,15 @@ function buscarHistoricoDiarioDisco(idEquipamento, dias = 30) {
 
 function buscarLeiturasRecentesDisco(idEquipamento, limite = 15) {
     var instrucaoSql = `
-        SELECT 
-            DATE_FORMAT(l.data_hora, '%H:%i:%s') AS horaFormatada,
-            ROUND(l.valor, 2) AS ocupacaoPct,
-            l.data_hora AS dataHora
-        FROM leitura l
-        JOIN componente c ON c.id = l.fkComponente
-        JOIN tipoComponente tc ON tc.id = c.fkTipo
-        WHERE l.fkEquipamento = ${Number(idEquipamento)}
-          AND tc.tipo = 'Disco'
-          AND l.valor <= 100
-        ORDER BY l.data_hora DESC
+        SELECT
+            DATE_FORMAT(data_hora, '%H:%i:%s') AS horaFormatada,
+            ROUND(valor_captura, 2) AS ocupacaoPct,
+            data_hora AS dataHora
+        FROM vw_historico_leituras
+        WHERE id_equipamento = ${Number(idEquipamento)}
+          AND componente = 'Disco'
+          AND metrica = 'Percentual de uso'
+        ORDER BY data_hora DESC, id_leitura DESC
         LIMIT ${Number(limite)};
     `;
 

@@ -885,7 +885,7 @@ function cadastrarHospital() {
             return fetch("/usuarios/cadastrar", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ nomeServer: representante, emailServer: email, senhaServer: senha, idHospitalVincularServer: dadosHospital.insertId, cargoServer: 3 })
+                body: JSON.stringify({ nomeServer: representante, emailServer: email, senhaServer: senha, idHospitalVincularServer: dadosHospital.insertId, cargoServer: 1 })
             });
         })
         .then(function (respUsuario) {

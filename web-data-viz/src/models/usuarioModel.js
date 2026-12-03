@@ -13,19 +13,12 @@ function normalizarCargo(cargo) {
 function definirDestino(cargo, hospital) {
     var cargoNormalizado = normalizarCargo(cargo);
 
-    if (cargoNormalizado == "analista") {
-        return "/dashboard/dashboardCpu.html";
-    } else if (cargoNormalizado == "gestor" || cargoNormalizado == "gerente") {
-        return "/dashboard/dashboard.html";
-    } else if (cargoNormalizado == "administrador" || cargoNormalizado == "administracao") {
-        if (hospital == 1) {
-            return "/dashboard/dashboardDaniel.html";
-        }
-        return "/dashboard/dashboard.html";
-    } else {
-        // qualquer outro cargo continua indo para a dashboard geral
-        return "/dashboard/dashboard.html";
+    if ((cargoNormalizado == "administrador" || cargoNormalizado == "administracao") && hospital == 1) {
+        return "/dashboard/dashboardDaniel.html";
     }
+
+    // Todas as demais personas (Gerente, Analista, etc.) entram primeiro na Visão Geral
+    return "/dashboard/dashboard.html";
 }
 
 function autenticar(email, senha) {

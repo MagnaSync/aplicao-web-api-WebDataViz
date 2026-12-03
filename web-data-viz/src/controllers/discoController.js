@@ -88,8 +88,8 @@ function calcularMetricasPreditivas(servidor, historico, leiturasRecentes = []) 
     return {
         id: servidor.idEquipamento,
         hospital: servidor.hospital,
-        hostname: `PACS-SRV-${String(servidor.idEquipamento).padStart(2, "0")}`,
-        nomeExibicao: `PACS-SRV-${String(servidor.idEquipamento).padStart(2, "0")} – ${servidor.fabricante}`,
+        hostname: servidor.nomeServidor || `PACS-SRV-${String(servidor.idEquipamento).padStart(2, "0")}`,
+        nomeExibicao: servidor.nomeServidor || `PACS-SRV-${String(servidor.idEquipamento).padStart(2, "0")} – ${servidor.fabricante}`,
         macAddress: servidor.macAddress,
         capacidadeTotalGb,
         utilizadoAtualGb,

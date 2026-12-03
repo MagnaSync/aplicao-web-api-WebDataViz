@@ -34,7 +34,8 @@ function qtdAlertas(id_equipamento) {
     return database.executar(instrucao);
 }
 
-function ultimaLeituraComponente(id_equipamento, componente) {
+function ultimaLeituraComponente(id_equipamento, componente, metrica) {
+    var filtroMetrica = metrica ? `AND metrica = '${metrica}'` : "";
     var instrucao = `
         SELECT
             data_hora,
@@ -42,7 +43,8 @@ function ultimaLeituraComponente(id_equipamento, componente) {
         FROM vw_historico_leituras
         WHERE componente = '${componente}'
           AND id_equipamento = ${id_equipamento}
-        ORDER BY data_hora DESC
+          ${filtroMetrica}
+        ORDER BY data_hora DESC, id_leitura DESC
         LIMIT 1;
     `;
 
@@ -51,17 +53,17 @@ function ultimaLeituraComponente(id_equipamento, componente) {
 
 function usoCpu(id_equipamento) {
     console.log("ACESSEI O VISAO GERAL MODEL - usoCpu()");
-    return ultimaLeituraComponente(id_equipamento, "Processador");
+    return ultimaLeituraComponente(id_equipamento, "Processador", "Percentual de uso");
 }
 
 function usoRam(id_equipamento) {
     console.log("ACESSEI O VISAO GERAL MODEL - usoRam()");
-    return ultimaLeituraComponente(id_equipamento, "Ram");
+    return ultimaLeituraComponente(id_equipamento, "Ram", "Percentual de uso");
 }
 
 function usoDisco(id_equipamento) {
     console.log("ACESSEI O VISAO GERAL MODEL - usoDisco()");
-    return ultimaLeituraComponente(id_equipamento, "Disco");
+    return ultimaLeituraComponente(id_equipamento, "Disco", "Percentual de uso");
 }
 
 function trafegoRede(id_equipamento) {

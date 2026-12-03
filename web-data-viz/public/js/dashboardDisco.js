@@ -164,10 +164,25 @@ function configurarControles() {
 // ==========================================================================
 // ORQUESTRADOR DE DADOS (CONECTADO ÀS ROTAS /disco)
 // ==========================================================================
+let atualizandoDisco = false;
+
 document.addEventListener("DOMContentLoaded", async () => {
   preencherPerfilUsuario();
   configurarControles();
   await inicializarDadosReais();
+
+  setInterval(async () => {
+    if (atualizandoDisco) return;
+    const seletor = document.getElementById("unit-selector");
+    const id = Number((seletor && seletor.value) || (servidorAtualSelecionado && servidorAtualSelecionado.id) || 1);
+    if (!id) return;
+    atualizandoDisco = true;
+    try {
+      await carregarDashboardDisco(id);
+    } finally {
+      atualizandoDisco = false;
+    }
+  }, 5000);
 });
 
 async function inicializarDadosReais() {

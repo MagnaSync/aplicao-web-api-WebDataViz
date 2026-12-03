@@ -10,7 +10,7 @@
     var cargo = normalizarCargo(sessionStorage.CARGO_USUARIO);
     if (!cargo) return;
 
-    var ehGerente = cargo.includes("gerente") || cargo.includes("gestor");
+    var ehGerente = cargo.includes("gerente") || cargo.includes("gestor") || cargo.includes("administrac") || cargo.includes("administrador");
     var ehAnalista = cargo.includes("analista");
     var pagina = window.location.pathname.split("/").pop() || "";
 
