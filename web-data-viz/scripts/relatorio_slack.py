@@ -108,11 +108,11 @@ def main():
         sys.exit(1)
 
     dados = json.loads(sys.argv[1])
-    bot_token = os.environ.get("SLACK_BOT_TOKEN")
-    channel_id = os.environ.get("SLACK_CHANNEL_ID")
+    bot_token = os.environ.get("SLACK_BOT")
+    channel_id = os.environ.get("SLACK_CHANNEL")
 
     if not bot_token or not channel_id:
-        print("SLACK_BOT_TOKEN ou SLACK_CHANNEL_ID nao configurados no .env.", file=sys.stderr)
+        print("SLACK_BOT ou SLACK_CHANNEL nao configurados no .env.", file=sys.stderr)
         sys.exit(2)
 
     hostname = dados.get("hostname", "PACS-SRV")

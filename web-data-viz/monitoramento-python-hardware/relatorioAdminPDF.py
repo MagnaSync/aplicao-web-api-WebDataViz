@@ -85,10 +85,10 @@ def buscar_dados():
 
 # Envia o PDF gerado para o canal de relatórios no Slack
 def enviar_pdf_slack(caminho):
-    token = os.environ.get("SLACK_BOT_TOKEN")
-    canal = os.environ.get("SLACK_CHANNEL_RELATORIO_ID")
+    token = os.environ.get("SLACK_BOT")
+    canal = os.environ.get("SLACK_CHANNEL")
     if not token or not canal:
-        raise RuntimeError("SLACK_BOT_TOKEN ou SLACK_CHANNEL_RELATORIO_ID não configurado.")
+        raise RuntimeError("SLACK_BOT ou SLACK_CHANNEL não configurado.")
 
     headers = {"Authorization": f"Bearer {token}"}
     tamanho = os.path.getsize(caminho)

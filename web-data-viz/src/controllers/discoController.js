@@ -165,12 +165,12 @@ async function exportarRelatorioSlack(req, res) {
         return res.status(400).json({ erro: "Dados do servidor ausentes para exportação." });
     }
 
-    const botToken = process.env.SLACK_BOT_TOKEN;
-    const channelId = process.env.SLACK_CHANNEL_ID;
+    const botToken = process.env.SLACK_BOT;
+    const channelId = process.env.SLACK_CHANNEL;
 
     if (!botToken || !channelId) {
         return res.status(400).json({
-            erro: "SLACK_BOT_TOKEN ou SLACK_CHANNEL_ID não configurados no .env."
+            erro: "SLACK_BOT ou SLACK_CHANNEL não configurados no .env."
         });
     }
 

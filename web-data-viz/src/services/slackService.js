@@ -1,5 +1,5 @@
 // Envio de arquivos para o Slack (API oficial, fluxo novo de upload em 3 passos).
-// Credenciais: SLACK_BOT_TOKEN e SLACK_CHANNEL_ID, lidas do .env.dev (ou .env, conforme o app.js).
+// Credenciais: SLACK_BOT e SLACK_CHANNEL, lidas do .env.dev (ou .env, conforme o app.js).
 // Opcionalmente também de um arquivo .env.slack.
 // Escopo necessário no bot: files:write  |  o bot precisa estar convidado no canal.
 var path = require("path");
@@ -13,7 +13,7 @@ function apiBase() {
 
 // Nomes das variáveis que estão ausentes ou vazias (nunca devolve os valores)
 function variaveisFaltando() {
-    return ["SLACK_BOT_TOKEN", "SLACK_CHANNEL_ID"].filter(function (nome) {
+    return ["SLACK_BOT", "SLACK_CHANNEL"].filter(function (nome) {
         return !String(process.env[nome] || "").trim();
     });
 }
@@ -36,7 +36,7 @@ var MENSAGENS = {
     account_inactive: "O token do bot do Slack está inativo.",
     missing_scope: "O bot do Slack precisa do escopo files:write (reinstale o app depois de adicionar).",
     not_in_channel: "O bot não está no canal. No Slack, digite /invite @NomeDoBot dentro do canal.",
-    channel_not_found: "Canal do Slack não encontrado. Confira o SLACK_CHANNEL_ID e se o bot está no canal.",
+    channel_not_found: "Canal do Slack não encontrado. Confira o SLACK_CHANNEL e se o bot está no canal.",
     is_archived: "O canal do Slack está arquivado.",
     ratelimited: "O Slack limitou as requisições. Tente novamente em instantes."
 };
@@ -49,7 +49,7 @@ function mensagemAmigavel(erro) {
 }
 
 async function chamarSlack(metodo, corpo, comoJson) {
-    var cabecalhos = { Authorization: "Bearer " + process.env.SLACK_BOT_TOKEN };
+    var cabecalhos = { Authorization: "Bearer " + process.env.SLACK_BOT };
     var body;
     if (comoJson) {
         cabecalhos["Content-Type"] = "application/json; charset=utf-8";
@@ -81,7 +81,7 @@ async function enviarPdf(opcoes) {
     // 3) conclui e posta no canal
     var passo3 = await chamarSlack("files.completeUploadExternal", {
         files: [{ id: passo1.file_id, title: opcoes.titulo }],
-        channel_id: process.env.SLACK_CHANNEL_ID,
+        channel_id: process.env.SLACK_CHANNEL,
         initial_comment: opcoes.comentario || ""
     }, true);
 
@@ -93,7 +93,7 @@ async function enviarPdf(opcoes) {
 var urlCache = null;
 async function urlDoCanal() {
     if (urlCache) return urlCache;
-    var canal = process.env.SLACK_CHANNEL_ID;
+    var canal = process.env.SLACK_CHANNEL;
     try {
         var info = await chamarSlack("auth.test", {}, false); // devolve a URL do workspace
         if (info.url) {

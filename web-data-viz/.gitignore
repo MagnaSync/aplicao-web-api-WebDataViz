@@ -5,10 +5,6 @@ package-lock.json
 
 .github
 
-# Credenciais e ambiente local
-.env
-.env.dev
-
 # Artefatos Python / relatórios gerados localmente
 monitoramento-python-hardware/__pycache__/
 monitoramento-python-hardware/.venv/
