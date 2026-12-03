@@ -1,5 +1,30 @@
 var database = require("../database/config");
 
+// Tira acento, espaços nas pontas e maiúsculas: "Administração " -> "administracao"
+function normalizarCargo(cargo) {
+    return String(cargo || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+}
+
+// Decide para qual página o usuário vai depois do login, de acordo com o cargo.
+function definirDestino(cargo) {
+    var cargoNormalizado = normalizarCargo(cargo);
+
+    if (cargoNormalizado == "analista") {
+        return "/dashboard/dashboardCpu.html";
+    } else if (cargoNormalizado == "gestor" || cargoNormalizado == "gerente") {
+        return "/dashboard/dashboardDisco.html";
+    } else if (cargoNormalizado == "administrador" || cargoNormalizado == "administracao") {
+        return "/dashboard/dashboardSistema.html";
+    } else {
+        // qualquer outro cargo continua indo para a dashboard geral
+        return "/dashboard/dashboard.html";
+    }
+}
+
 function autenticar(email, senha) {
     console.log("ACESSEI O USUARIO MODEL - function autenticar()");
 
@@ -19,7 +44,15 @@ function autenticar(email, senha) {
         AND f.senha = '${senha}';
     `;
 
-    return database.executar(instrucaoSql);
+    return database.executar(instrucaoSql)
+        .then(function (resultado) {
+            // acrescenta em cada usuário encontrado a página para onde ele deve ir
+            resultado.forEach(function (usuario) {
+                usuario.destino = definirDestino(usuario.cargo);
+            });
+
+            return resultado;
+        });
 }
 
 function cadastrar(nome, email, senha, hospital_id, cargo_id) {
@@ -175,6 +208,7 @@ function redefinirSenha(email, novaSenha) {
 
 module.exports = {
     autenticar,
+    definirDestino,
     listarCargos,
     listarFuncionarios,
     editar,
