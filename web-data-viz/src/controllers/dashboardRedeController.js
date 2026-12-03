@@ -102,7 +102,7 @@ function alertasAtivosRede(req, res) {
         return res.status(400).json("ID do equipamento inválido");
     }
 
-    dashboardRedeModel.alertasAtivosRede(idEquipamento)
+    dashboardRedeModel.alertasAtivosrede(idEquipamento)
         .then(linhas => {
 
             const quantidade = Number(linhas[0].quantidade_alertas);
@@ -147,11 +147,11 @@ function historicoTrafego(req, res) {
 
                 const registro = horarios.get(minuto);
 
-                if (linha.componente === 'Rede - Download') {
+                if (linha.componente === 'rede - download') {
                     registro.rx = Number(linha.valor_captura);
                 }
 
-                if (linha.componente === 'Rede - Upload') {
+                if (linha.componente === 'rede - upload') {
                     registro.tx = Number(linha.valor_captura);
                 }
             });

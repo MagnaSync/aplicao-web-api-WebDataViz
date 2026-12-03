@@ -35,7 +35,7 @@
 
     // Atualização automática (polling) em milissegundos. 0 = desativado.
     // Para "tempo real", use por exemplo 5000 (recarrega tudo a cada 5 segundos).
-    intervaloAtualizacaoMs: 5000,
+    intervaloAtualizacaoMs: 60000,
 
     // Limiares de utilização da banda (%).
     // O de 85% é o limiar crítico citado no relatório da Sprint 3 (tabela `parametro`);
