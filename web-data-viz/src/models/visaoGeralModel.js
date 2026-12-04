@@ -69,17 +69,19 @@ function usoDisco(id_equipamento) {
 
 function trafegoRede(id_equipamento) {
     console.log("ACESSEI O VISAO GERAL MODEL - trafegoRede()");
-    return ultimaLeituraComponente(id_equipamento, "Rede - Download");
+    return ultimaLeituraComponente(id_equipamento, "rede - download");
 }
 
-function listarServidores() {
+function listarServidores(hospitalId) {
     console.log("ACESSEI O VISAO GERAL MODEL - listarServidores()");
+    var filtroHospital = Number(hospitalId) > 0 ? `WHERE hospital_id = ${Number(hospitalId)}` : "";
 
     var instrucao = `
         SELECT
             id,
             COALESCE(NULLIF(TRIM(nome), ''), fabricante, mac_adress) AS nome
         FROM equipamento
+        ${filtroHospital}
         ORDER BY id;
     `;
 

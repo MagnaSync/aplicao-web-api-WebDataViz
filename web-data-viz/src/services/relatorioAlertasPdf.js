@@ -54,9 +54,18 @@ function formatarTempo(minutos) {
     return Math.floor(m / 1440) + " d " + Math.floor((m % 1440) / 60) + " h";
 }
 
+function normalizarSeveridade(valor) {
+    return String(valor || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+}
+
 function corGravidade(gravidade) {
-    if (gravidade === "Bloqueio") return COR.bloqueio;
-    if (gravidade === "Crítico") return COR.critico;
+    var g = normalizarSeveridade(gravidade);
+    if (g === "bloqueio") return COR.bloqueio;
+    if (g === "critico") return COR.critico;
     return COR.atencao;
 }
 
@@ -69,9 +78,10 @@ function resumirTurnos(porTurno) {
         (porTurno || []).forEach(function (r) {
             if (r.turno !== turno) return;
             var q = Number(r.qtd) || 0;
-            if (r.categoria === "Atenção") atencao += q;
-            else if (r.categoria === "Crítico") critico += q;
-            else if (r.categoria === "Bloqueio") bloqueio += q;
+            var cat = normalizarSeveridade(r.categoria);
+            if (cat === "atencao") atencao += q;
+            else if (cat === "critico") critico += q;
+            else if (cat === "bloqueio") bloqueio += q;
         });
         return {
             turno: turno,

@@ -13,7 +13,7 @@ function normalizarCargo(cargo) {
 function definirDestino(cargo, hospital) {
     var cargoNormalizado = normalizarCargo(cargo);
 
-    if ((cargoNormalizado == "administrador" || cargoNormalizado == "administracao") && hospital == 1) {
+    if (cargoNormalizado == "administrador" || cargoNormalizado == "administracao") {
         return "/dashboard/dashboardDaniel.html";
     }
 
@@ -82,6 +82,10 @@ function listarCargos() {
 
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
     return database.executar(instrucaoSql);
+}
+
+function buscarCargoPorId(id) {
+    return database.executar(`SELECT id, funcao FROM cargo WHERE id = ${Number(id)};`);
 }
 
 function listarFuncionarios(idHospital) {
@@ -206,6 +210,7 @@ module.exports = {
     autenticar,
     definirDestino,
     listarCargos,
+    buscarCargoPorId,
     listarFuncionarios,
     editar,
     deletar,

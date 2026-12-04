@@ -10,26 +10,24 @@
     var cargo = normalizarCargo(sessionStorage.CARGO_USUARIO);
     if (!cargo) return;
 
-    var ehGerente = cargo.includes("gerente") || cargo.includes("gestor") || cargo.includes("administrac") || cargo.includes("administrador");
-    var ehAnalista = cargo.includes("analista");
+    var ehAdminMagnaSync = cargo.includes("administrac") || cargo.includes("administrador");
+    var ehGerente = !ehAdminMagnaSync && (cargo.includes("gerente") || cargo.includes("gestor"));
+    var ehTecnicoOuAnalista = !ehAdminMagnaSync && !ehGerente && (cargo.includes("analista") || cargo.includes("tecnico"));
     var pagina = window.location.pathname.split("/").pop() || "";
 
-    var paginasAnalista = ["dashboardCpu.html", "dashboardpedro.html", "dashboard-rede.html"];
-    var paginasGerente = ["dashboardDisco.html"];
+    // Bloqueia acesso direto por URL entre Admin MagnaSync e demais perfis
+    if (ehAdminMagnaSync && pagina !== "dashboardDaniel.html") {
+        window.location.replace("./dashboardDaniel.html");
+        return;
+    }
 
-    // Bloqueia acesso direto por URL a páginas de outro cargo
-    if (ehGerente && paginasAnalista.indexOf(pagina) !== -1) {
+    if (!ehAdminMagnaSync && pagina === "dashboardDaniel.html") {
         window.location.replace("./dashboard.html");
         return;
     }
 
-    if (ehAnalista && paginasGerente.indexOf(pagina) !== -1) {
-        window.location.replace("./dashboard.html");
-        return;
-    }
-
-    function bloquearCadastroParaAnalista() {
-        if (!ehAnalista || pagina !== "dashboard.html") return;
+    function bloquearCadastroParaNaoGerente() {
+        if (ehGerente || ehAdminMagnaSync || pagina !== "dashboard.html") return;
         if (window.location.hash === "#cadastro") {
             if (typeof window.switchView === "function") {
                 window.switchView("overview");
@@ -39,33 +37,58 @@
         }
     }
 
-    function ocultarLinks(seletores) {
+    function definirDisplayLinks(seletores, display) {
         for (var i = 0; i < seletores.length; i++) {
             var links = document.querySelectorAll(seletores[i]);
             for (var j = 0; j < links.length; j++) {
-                links[j].style.display = "none";
+                links[j].style.display = display;
+            }
+        }
+    }
+
+    function exibirHospitalTopbar() {
+        var nomeHospital = String(sessionStorage.NOME_HOSPITAL || "").replace(/_/g, " ").trim();
+        if (!nomeHospital) return;
+
+        var labels = document.querySelectorAll(".dash-topbar .unit-badge small");
+        for (var i = 0; i < labels.length; i++) {
+            if (labels[i].textContent.trim() === "Servidor PACS Monitorado") {
+                labels[i].textContent = nomeHospital + " · Servidor PACS Monitorado";
             }
         }
     }
 
     function aplicarPermissoesSidebar() {
+        if (ehAdminMagnaSync) return;
+        exibirHospitalTopbar();
+
         if (ehGerente) {
-            ocultarLinks([
+            definirDisplayLinks([
                 '.sidebar-nav a[href*="dashboardCpu.html"]',
                 '.sidebar-nav a[href*="dashboardpedro.html"]',
-                '.sidebar-nav a[href*="dashboard-rede.html"]'
-            ]);
-        } else if (ehAnalista) {
-            ocultarLinks([
+                '.sidebar-nav a[href*="dashboard-rede.html"]',
                 '.sidebar-nav a[href*="dashboardDisco.html"]',
+                '.sidebar-nav a[href*="dashboardAndre.html"]',
                 '.sidebar-nav a[href="#cadastro"]',
                 '.sidebar-nav a[href*="dashboard.html#cadastro"]'
-            ]);
-            bloquearCadastroParaAnalista();
+            ], "flex");
+        } else if (ehTecnicoOuAnalista || !ehGerente) {
+            definirDisplayLinks([
+                '.sidebar-nav a[href*="dashboardCpu.html"]',
+                '.sidebar-nav a[href*="dashboardpedro.html"]',
+                '.sidebar-nav a[href*="dashboard-rede.html"]',
+                '.sidebar-nav a[href*="dashboardDisco.html"]',
+                '.sidebar-nav a[href*="dashboardAndre.html"]'
+            ], "flex");
+            definirDisplayLinks([
+                '.sidebar-nav a[href="#cadastro"]',
+                '.sidebar-nav a[href*="dashboard.html#cadastro"]'
+            ], "none");
+            bloquearCadastroParaNaoGerente();
         }
     }
 
-    window.addEventListener("hashchange", bloquearCadastroParaAnalista);
+    window.addEventListener("hashchange", bloquearCadastroParaNaoGerente);
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", aplicarPermissoesSidebar);
     } else {

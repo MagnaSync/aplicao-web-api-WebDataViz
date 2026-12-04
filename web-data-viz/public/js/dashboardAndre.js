@@ -1,6 +1,6 @@
 // ============================================================
 // dashboardAndre.js — Dashboard de Gestão de Alertas PACS
-// Acesso restrito: perfil Gerente
+// Acesso permitido: Técnico, Analista e Gerente
 // ============================================================
 
 var BASE_URL = "/dashboardAndre"; // rota do backend no Express (dashboardAndreRouter)
@@ -18,8 +18,25 @@ var estadoDashboard = {
     incidentes: []
 };
 
-function ehPerfilGerente(cargo) {
-    return !!(cargo && cargo.trim().toLowerCase().includes("gerente"));
+function normalizarCargo(cargo) {
+    return String(cargo || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+}
+
+function ehPerfilAutorizado(cargo) {
+    var c = normalizarCargo(cargo);
+    if (!c) return false;
+    return c.includes("gerente") || c.includes("gestor") || c.includes("analista") || c.includes("tecnico");
+}
+
+function classeGravidade(gravidade) {
+    var g = normalizarCargo(gravidade);
+    if (g === "bloqueio") return "badge-bloqueio";
+    if (g === "critico") return "badge-critico";
+    return "badge-atencao";
 }
 
 // ----------------------------------------------------------------
@@ -36,13 +53,13 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
-    // Bloqueia acesso para cargos que não sejam Gerente
-    if (!ehPerfilGerente(cargo)) {
+    // Bloqueia acesso para perfis não autorizados
+    if (!ehPerfilAutorizado(cargo)) {
         document.body.innerHTML =
             '<div style="display:flex;align-items:center;justify-content:center;height:100vh;flex-direction:column;gap:16px;font-family:Inter,sans-serif;">' +
             '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>' +
             '<h2 style="color:#0B192C;margin:0;">Acesso Negado</h2>' +
-            '<p style="color:#273E63;margin:0;">Esta página é exclusiva para o perfil <strong>Gerente</strong>.</p>' +
+            '<p style="color:#273E63;margin:0;">Esta página é restrita aos perfis <strong>Técnico, Analista e Gerente</strong>.</p>' +
             '<a href="../index.html" style="padding:10px 20px;background:#1A4A87;color:#fff;border-radius:8px;font-weight:600;text-decoration:none;">Voltar ao início</a>' +
             '</div>';
         return;
@@ -59,7 +76,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (roleEl)     roleEl.textContent     = cargo;
     if (hospitalEl) hospitalEl.textContent = hospital;
 
-    carregarTudo(cargo);
+    carregarServidoresFiltro(cargo);
     configurarModalRelatorio(cargo, nome, hospital);
 
     // Atualiza gráficos, KPIs e tabela de 20 em 20 segundos
@@ -68,6 +85,51 @@ document.addEventListener("DOMContentLoaded", function () {
         carregarTudo(cargo);
     }, INTERVALO_ATUALIZACAO_MS);
 });
+
+function montarQueryFiltros() {
+    var p = [];
+    if (sessionStorage.ID_HOSPITAL) {
+        p.push("hospitalId=" + encodeURIComponent(sessionStorage.ID_HOSPITAL));
+    }
+    var sel = document.getElementById("unit-selector");
+    if (sel && sel.value) {
+        p.push("equipamentoId=" + encodeURIComponent(sel.value));
+    }
+    return p.length ? "?" + p.join("&") : "";
+}
+
+function carregarServidoresFiltro(cargo) {
+    var seletor = document.getElementById("unit-selector");
+    if (!seletor) {
+        carregarTudo(cargo);
+        return;
+    }
+
+    var url = "/visaoGeral/servidores" + (sessionStorage.ID_HOSPITAL ? "?hospitalId=" + encodeURIComponent(sessionStorage.ID_HOSPITAL) : "");
+    fetch(url)
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (lista) {
+            seletor.innerHTML = "";
+            if (!Array.isArray(lista) || lista.length === 0) {
+                seletor.add(new Option("Nenhum servidor cadastrado", ""));
+            } else {
+                lista.forEach(function (srv) {
+                    seletor.add(new Option(srv.nome, srv.id));
+                });
+            }
+            carregarTudo(cargo);
+        })
+        .catch(function (erro) {
+            console.warn("Não foi possível carregar os servidores para filtro:", erro);
+            seletor.innerHTML = "";
+            seletor.add(new Option("Erro ao carregar servidores", ""));
+            carregarTudo(cargo);
+        });
+
+    seletor.addEventListener("change", function () {
+        carregarTudo(cargo);
+    });
+}
 
 // ----------------------------------------------------------------
 // Cabeçalho com cargo e helper de requisição para as rotas
@@ -85,7 +147,7 @@ function headersRelatorio(cargo, nome, hospital) {
 }
 
 function buscarDados(caminho, h) {
-    return fetch(BASE_URL + caminho, { headers: h }).then(function (r) {
+    return fetch(BASE_URL + caminho + montarQueryFiltros(), { headers: h }).then(function (r) {
         if (!r.ok) {
             throw new Error("Erro HTTP " + r.status + " em " + caminho);
         }
@@ -202,10 +264,13 @@ function carregarGraficos(h) {
             };
 
             var datasets = categorias.map(function (cat) {
+                var catNorm = normalizarCargo(cat);
                 return {
                     label: cat,
                     data: turnos.map(function (turno) {
-                        var row = dados.find(function (r) { return r.turno === turno && r.categoria === cat; });
+                        var row = dados.find(function (r) {
+                            return r.turno === turno && normalizarCargo(r.categoria) === catNorm;
+                        });
                         return row ? row.qtd : 0;
                     }),
                     backgroundColor: cores[cat].bg,
@@ -330,9 +395,7 @@ function carregarTabela(h) {
             }
 
             tbody.innerHTML = dados.map(function (r) {
-                var gravCls = r.gravidade === "Bloqueio" ? "badge-bloqueio"
-                    : r.gravidade === "Crítico"          ? "badge-critico"
-                    : "badge-atencao";
+                var gravCls = classeGravidade(r.gravidade);
 
                 var statusCls = r.status_slack === "Finalizado" ? "status-fin"
                     : r.status_slack === "Em Andamento"         ? "status-and"
@@ -425,9 +488,7 @@ function preencherPreviaModal(nome, hospital) {
     }
 
     tbody.innerHTML = lista.map(function (r) {
-        var gravCls = r.gravidade === "Bloqueio" ? "badge-bloqueio"
-            : r.gravidade === "Crítico"          ? "badge-critico"
-            : "badge-atencao";
+        var gravCls = classeGravidade(r.gravidade);
         var valor = r.valor !== null && r.valor !== undefined
             ? r.valor + (r.unidade ? " " + r.unidade : "")
             : "—";
@@ -461,7 +522,7 @@ function baixarRelatorioPdf(cargo, nome, hospital) {
     limparFeedbackRelatorio();
     alternarBotoesRelatorio(true, "Gerando PDF...", null);
 
-    fetch(BASE_URL + "/relatorio/pdf", {
+    fetch(BASE_URL + "/relatorio/pdf" + montarQueryFiltros(), {
         method: "GET",
         headers: headersRelatorio(cargo, nome, hospital)
     })
@@ -504,7 +565,7 @@ function enviarRelatorioSlack(cargo, nome, hospital) {
     limparFeedbackRelatorio();
     alternarBotoesRelatorio(true, null, "Enviando ao Slack...");
 
-    fetch(BASE_URL + "/relatorio/slack", {
+    fetch(BASE_URL + "/relatorio/slack" + montarQueryFiltros(), {
         method: "POST",
         headers: headersRelatorio(cargo, nome, hospital)
     })

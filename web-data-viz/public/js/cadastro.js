@@ -1,18 +1,16 @@
-(function verificarPermissaoPagina() {
-    var idHospital = sessionStorage.ID_HOSPITAL;
-    if (!idHospital) return;
-
-    var estaNaDashboard = window.location.pathname.includes("dashboard.html");
-
-    if (estaNaDashboard && String(idHospital) === "1") {
-        window.location.href = "./dashboardDaniel.html";
-    }
-})();
-
 var listaFuncionariosGlobal = [];
 var timerFeedbackCadastro = null;
 var idCargoEmEdicao = null;
 var idFuncionarioEmEdicao = null;
+
+function ehCargoAdmin(funcao) {
+    var f = String(funcao || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+    return f.includes("administrac") || f.includes("administrador") || f === "admin";
+}
 
 function mostrarFeedbackCadastro(msg, tipo) {
     var box = document.getElementById("cadastro-feedback");
@@ -278,6 +276,7 @@ function listarCargos() {
         .then(function (cargos) {
             cargoSelect.innerHTML = '<option value="null">Selecione um cargo...</option>';
             cargos.forEach(function (cargo) {
+                if (ehCargoAdmin(cargo.funcao)) return;
                 cargoSelect.innerHTML +=
                     `<option value="${cargo.id}">${cargo.funcao}</option>`;
             });

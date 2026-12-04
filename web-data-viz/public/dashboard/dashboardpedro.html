@@ -19,6 +19,37 @@
   <script src="../js/dashboardpedroRelatorio.js" defer></script>
 </head>
 <body class="ram-page">
+  <!-- ===================== MODAL: ABRIR CHAMADO ===================== -->
+  <div id="modal-chamado" class="modal-chamado-overlay" onclick="if(event.target === this) fecharModalChamado()">
+    <div class="modal-chamado-card" role="dialog" aria-modal="true" aria-labelledby="modal-chamado-titulo">
+      <h3 id="modal-chamado-titulo">Abrir Chamado</h3>
+      <p>Você deseja ser redirecionado para tela de abrir chamado?</p>
+      <div class="modal-chamado-acoes">
+        <button type="button" class="btn-chamado-nao" onclick="fecharModalChamado()">Não</button>
+        <button type="button" class="btn-chamado-sim" onclick="confirmarRedirecionamentoChamado()">Sim</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function abrirModalChamado() {
+      document.getElementById("modal-chamado").classList.add("ativo");
+    }
+
+    function fecharModalChamado() {
+      document.getElementById("modal-chamado").classList.remove("ativo");
+    }
+
+    function confirmarRedirecionamentoChamado() {
+      window.open(
+        "https://magnasync.atlassian.net/jira/software/form/bbc40908-eccc-4490-82c9-c0f0875ddfb8?atlOrigin=eyJpIjoiZTVmMjMyZDQwYTk4NGFjMGFkZGU3ZTRiN2RjNzE1MzkiLCJwIjoiaiJ9",
+        "_blank",
+        "noopener,noreferrer"
+      );
+      fecharModalChamado();
+    }
+  </script>
+
   <div class="dashboard-app">
 
     <!-- ===================== SIDEBAR ===================== -->
@@ -35,13 +66,20 @@
         <a href="dashboard-rede.html" class="nav-link">Visão Rede</a>
         <a href="dashboardDisco.html" class="nav-link">Armazenamento DICOM</a>
         <a href="dashboard.html#cadastro" class="nav-link">Cadastro</a>
-        <!-- Link exclusivo para Gerente — exibido via JS -->
-        <a href="dashboardAndre.html" class="nav-link nav-link-gerente" id="nav-link-alertas" style="display:none;">
+        <a href="dashboardAndre.html" class="nav-link" id="nav-link-alertas">
           Gestão de Alertas
         </a>
       </nav>
 
       <div class="sidebar-footer">
+        <button type="button" class="button-chamado" onclick="abrirModalChamado()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          <span>Abrir Chamado</span>
+        </button>
+
         <a href="../index.html" class="button-exit" onclick="sessionStorage.clear()" title="Encerrar sessão e voltar para a página inicial">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />

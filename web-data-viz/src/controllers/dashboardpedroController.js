@@ -11,7 +11,7 @@ var CATEGORIA_POR_ID = { 1: "atencao", 2: "critico", 3: "bloqueio" };
 // GET /dashboardpedro/servidores  -> todas as máquinas cadastradas
 async function listarServidores(req, res) {
     try {
-        var servidores = await model.listarServidores();
+        var servidores = await model.listarServidores(req.query.hospitalId);
         res.json(servidores);
     } catch (erro) {
         console.error("listarServidores:", erro);

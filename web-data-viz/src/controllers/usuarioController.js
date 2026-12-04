@@ -1,5 +1,14 @@
 var usuarioModel = require("../models/usuarioModel");
 
+function ehCargoAdmin(funcao) {
+    var f = String(funcao || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+    return f.includes("administrac") || f.includes("administrador") || f === "admin";
+}
+
 function autenticar(req, res) {
     var email = req.body.emailServer;
     var senha = req.body.senhaServer;
@@ -50,21 +59,34 @@ function cadastrar(req, res) {
     } else if (cargo_id == undefined) {
         res.status(400).send("Seu cargo a vincular está undefined!");
     } else {
-        usuarioModel.cadastrar(nome, email, senha, hospital_id, cargo_id)
-            .then(
-                function (resultado) {
-                    res.json(resultado);
+        usuarioModel.buscarCargoPorId(cargo_id)
+            .then(function (cargos) {
+                if (!cargos || cargos.length === 0) {
+                    return res.status(400).send("Cargo inválido.");
                 }
-            ).catch(
-                function (erro) {
-                    console.log(erro);
-                    console.log(
-                        "\nHouve um erro ao realizar o cadastro! Erro: ",
-                        erro.sqlMessage
+                if (ehCargoAdmin(cargos[0].funcao)) {
+                    return res.status(403).send("Não é permitido cadastrar funcionário com cargo de Administração.");
+                }
+                return usuarioModel.cadastrar(nome, email, senha, hospital_id, cargo_id)
+                    .then(
+                        function (resultado) {
+                            res.json(resultado);
+                        }
+                    ).catch(
+                        function (erro) {
+                            console.log(erro);
+                            console.log(
+                                "\nHouve um erro ao realizar o cadastro! Erro: ",
+                                erro.sqlMessage
+                            );
+                            res.status(500).json(erro.sqlMessage);
+                        }
                     );
-                    res.status(500).json(erro.sqlMessage);
-                }
-            );
+            })
+            .catch(function (erro) {
+                console.log(erro);
+                res.status(500).json(erro.sqlMessage);
+            });
     }
 }
 
@@ -108,9 +130,22 @@ function editar(req, res) {
     if (!id || !nome || !email || !cargo_id || cargo_id == "null") {
         res.status(400).send("Dados obrigatórios para edição estão faltando!");
     } else {
-        usuarioModel.editar(id, nome, email, cargo_id, senha)
-            .then(function (resultado) {
-                res.json(resultado);
+        usuarioModel.buscarCargoPorId(cargo_id)
+            .then(function (cargos) {
+                if (!cargos || cargos.length === 0) {
+                    return res.status(400).send("Cargo inválido.");
+                }
+                if (ehCargoAdmin(cargos[0].funcao)) {
+                    return res.status(403).send("Não é permitido cadastrar funcionário com cargo de Administração.");
+                }
+                return usuarioModel.editar(id, nome, email, cargo_id, senha)
+                    .then(function (resultado) {
+                        res.json(resultado);
+                    })
+                    .catch(function (erro) {
+                        console.log(erro);
+                        res.status(500).json(erro.sqlMessage);
+                    });
             })
             .catch(function (erro) {
                 console.log(erro);

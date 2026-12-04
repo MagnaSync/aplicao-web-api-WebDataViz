@@ -918,15 +918,9 @@ try {
     const partes = nome.trim().split(' ');
     const iniciais = partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : '');
     definirTexto('sidebar-user-avatar', iniciais.toUpperCase());
-
-    const linkAlertas = document.getElementById('nav-link-alertas');
-    if (linkAlertas) {
-      const ehGerente = cargo && cargo.trim().toLowerCase().includes('gerente');
-      linkAlertas.style.display = ehGerente ? 'flex' : 'none';
-    }
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('DOMContentLoaded', async () => {
     if (typeof Chart === 'undefined') {
       mostrarErro('Não foi possível carregar a biblioteca de gráficos (Chart.js). Verifique sua conexão.');
       return;
@@ -939,15 +933,47 @@ try {
 
     // Troca de servidor: atualiza o título da topbar e recarrega todos os dados
     const seletor = document.getElementById('unit-selector');
+    let possuiServidores = true;
+
     if (seletor) {
-      seletor.value = CONFIG.servidorInicial;
+      try {
+        const queryHospital = sessionStorage.ID_HOSPITAL
+          ? `?hospitalId=${encodeURIComponent(sessionStorage.ID_HOSPITAL)}`
+          : '';
+        const respServidores = await fetch(`/visaoGeral/servidores${queryHospital}`, { cache: 'no-store' });
+        if (!respServidores.ok) throw new Error(`HTTP ${respServidores.status}`);
+        const lista = await respServidores.json();
+        seletor.replaceChildren();
+
+        if (!Array.isArray(lista) || lista.length === 0) {
+          seletor.add(new Option('Nenhum servidor cadastrado', ''));
+          definirTexto('unit-title', 'Nenhum servidor cadastrado');
+          possuiServidores = false;
+        } else {
+          for (const srv of lista) {
+            seletor.add(new Option(srv.nome, String(srv.id)));
+          }
+          const temInicial = lista.some((srv) => String(srv.id) === String(CONFIG.servidorInicial));
+          seletor.value = temInicial ? String(CONFIG.servidorInicial) : String(lista[0].id);
+          definirTexto('unit-title', seletor.options[seletor.selectedIndex].text);
+        }
+      } catch (erro) {
+        console.error('Erro ao carregar servidores:', erro);
+        seletor.replaceChildren(new Option('Erro ao carregar servidores', ''));
+        definirTexto('unit-title', 'Erro ao carregar servidores');
+        possuiServidores = false;
+      }
+
       seletor.addEventListener('change', () => {
+        if (!seletor.value) return;
         definirTexto('unit-title', seletor.options[seletor.selectedIndex].text);
         carregarPainel(seletor.value);
       });
     }
 
-    const servidorAtual = () => (seletor ? seletor.value : CONFIG.servidorInicial);
+    if (!possuiServidores) return;
+
+    const servidorAtual = () => (seletor && seletor.value ? seletor.value : CONFIG.servidorInicial);
 
     carregarPainel(servidorAtual());
 

@@ -15,11 +15,14 @@ var JOIN_COMANDO =
 
 // Todas as máquinas cadastradas (mesma consulta que você já usa, em uma linha só).
 // Se a máquina não tiver nome, mostra "Equipamento <id> – <mac>" para o select não ficar vazio.
-function listarServidores() {
+function listarServidores(hospitalId) {
+    var filtroHospital = Number(hospitalId) > 0 ? `WHERE e.hospital_id = ${Number(hospitalId)} ` : "";
     return database.executar(
         "SELECT e.id, e.mac_adress, " +
         "COALESCE(NULLIF(e.nome, ''), CONCAT('Equipamento ', e.id, ' - ', e.mac_adress)) AS nome " +
-        "FROM equipamento e JOIN hospital h ON h.id = e.hospital_id ORDER BY e.id"
+        "FROM equipamento e JOIN hospital h ON h.id = e.hospital_id " +
+        filtroHospital +
+        "ORDER BY e.id"
     );
 }
 

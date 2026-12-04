@@ -45,6 +45,14 @@ function resumirStatusChamados(linhas) {
     return resumo;
 }
 
+function normalizarSeveridade(valor) {
+    return String(valor || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+}
+
 // Preenche totais de alertas por severidade e calcula o índice de criticidade do hospital
 function preencherAlertas(hosp, severidades) {
     hosp.alertas_bloqueio = 0;
@@ -57,11 +65,12 @@ function preencherAlertas(hosp, severidades) {
         if (Number(s.hospital_id) !== hosp.hospital_id) continue;
 
         var qtd = Number(s.qtd || 0);
-        if (s.severidade === "Bloqueio") {
+        var sev = normalizarSeveridade(s.severidade);
+        if (sev === "bloqueio") {
             hosp.alertas_bloqueio += qtd;
-        } else if (s.severidade === "Crítico") {
+        } else if (sev === "critico") {
             hosp.alertas_criticos += qtd;
-        } else if (s.severidade === "Atenção") {
+        } else if (sev === "atencao") {
             hosp.alertas_atencao += qtd;
         }
         hosp.total_alertas += qtd;
@@ -310,14 +319,14 @@ function obterMttrPorSeveridade(req, res) {
         .then(function (linhas) {
             var mapa = {};
             for (var i = 0; i < linhas.length; i++) {
-                mapa[linhas[i].severidade] = Number(linhas[i].mttr_minutos || 0);
+                mapa[normalizarSeveridade(linhas[i].severidade)] = Number(linhas[i].mttr_minutos || 0);
             }
 
             var categorias = ["Bloqueio", "Crítico", "Atenção"];
             var resultado = categorias.map(function (sev) {
                 return {
                     severidade: sev,
-                    mttr_minutos: mapa[sev] || 0
+                    mttr_minutos: mapa[normalizarSeveridade(sev)] || 0
                 };
             });
 

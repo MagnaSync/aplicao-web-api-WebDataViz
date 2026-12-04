@@ -13,6 +13,37 @@
   <script src="../js/dashboardAndre.js" defer></script>
 </head>
 <body>
+  <!-- ===================== MODAL: ABRIR CHAMADO ===================== -->
+  <div id="modal-chamado" class="modal-chamado-overlay" onclick="if(event.target === this) fecharModalChamado()">
+    <div class="modal-chamado-card" role="dialog" aria-modal="true" aria-labelledby="modal-chamado-titulo">
+      <h3 id="modal-chamado-titulo">Abrir Chamado</h3>
+      <p>Você deseja ser redirecionado para tela de abrir chamado?</p>
+      <div class="modal-chamado-acoes">
+        <button type="button" class="btn-chamado-nao" onclick="fecharModalChamado()">Não</button>
+        <button type="button" class="btn-chamado-sim" onclick="confirmarRedirecionamentoChamado()">Sim</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function abrirModalChamado() {
+      document.getElementById("modal-chamado").classList.add("ativo");
+    }
+
+    function fecharModalChamado() {
+      document.getElementById("modal-chamado").classList.remove("ativo");
+    }
+
+    function confirmarRedirecionamentoChamado() {
+      window.open(
+        "https://magnasync.atlassian.net/jira/software/form/bbc40908-eccc-4490-82c9-c0f0875ddfb8?atlOrigin=eyJpIjoiZTVmMjMyZDQwYTk4NGFjMGFkZGU3ZTRiN2RjNzE1MzkiLCJwIjoiaiJ9",
+        "_blank",
+        "noopener,noreferrer"
+      );
+      fecharModalChamado();
+    }
+  </script>
+
   <div class="dashboard-app">
 
     <!-- ===================== SIDEBAR ===================== -->
@@ -34,6 +65,14 @@
       </nav>
 
       <div class="sidebar-footer">
+        <button type="button" class="button-chamado" onclick="abrirModalChamado()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          <span>Abrir Chamado</span>
+        </button>
+
         <a href="../index.html" class="button-exit" onclick="sessionStorage.clear()" title="Encerrar sessão">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -65,6 +104,10 @@
           </div>
         </div>
         <div class="topbar-actions">
+          <select class="select-unit" id="unit-selector" aria-label="Filtrar por Servidor PACS">
+            <option value="">Carregando servidores...</option>
+          </select>
+          <button type="button" class="topbar-button btn-gerar-relatorio" id="btn-abrir-relatorio">Gerar relatório</button>
           <a href="../index.html" class="topbar-button">Página Inicial</a>
         </div>
       </header>
@@ -77,18 +120,6 @@
           <div class="content-header">
             <div>
               <h1>Governança de Alertas e Incidentes PACS</h1>
-            </div>
-            <div class="relatorio-actions">
-              <button type="button" class="btn-primary" id="btn-abrir-relatorio">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                  <polyline points="14 2 14 8 20 8" />
-                  <line x1="16" y1="13" x2="8" y2="13" />
-                  <line x1="16" y1="17" x2="8" y2="17" />
-                </svg>
-                <span>Gerar Relatório</span>
-              </button>
             </div>
           </div>
 

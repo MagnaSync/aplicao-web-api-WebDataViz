@@ -3,7 +3,7 @@ var database = require("../database/config")
 function recepcao(id_equipamento){
     console.log("ACESSO REDE MODEL");
         var instrucaoSql = `
-            SELECT valor_captura FROM vw_historico_leituras WHERE componente = "rede - download" AND id_equipamento = ${id_equipamento} ORDER BY id_leitura DESC LIMIT 1;
+            SELECT valor_captura FROM vw_historico_leituras WHERE componente = 'rede - download' AND id_equipamento = ${id_equipamento} ORDER BY id_leitura DESC LIMIT 1;
         `;
         console.log("Executando a instrução SQL: \n" + instrucaoSql);
         return database.executar(instrucaoSql);
@@ -12,7 +12,7 @@ function recepcao(id_equipamento){
 function envio(id_equipamento){
     console.log("ENVIO REDE MODEL");
         var instrucaoSql = `
-            SELECT valor_captura FROM vw_historico_leituras WHERE componente = "rede - upload" AND id_equipamento = ${id_equipamento} ORDER BY id_leitura DESC LIMIT 1;
+            SELECT valor_captura FROM vw_historico_leituras WHERE componente = 'rede - upload' AND id_equipamento = ${id_equipamento} ORDER BY id_leitura DESC LIMIT 1;
         `;
         console.log("Executando a instrução SQL: \n" + instrucaoSql);
         return database.executar(instrucaoSql);
@@ -24,7 +24,7 @@ function utilizacaoBanda(id_equipamento){
     var instrucaoSql = `
         SELECT valor_captura
         FROM vw_historico_leituras
-        WHERE componente = "rede - download (%)"
+        WHERE componente = 'rede - download (%)'
         AND id_equipamento = ${id_equipamento}
         ORDER BY id_leitura DESC
         LIMIT 1;
@@ -35,8 +35,8 @@ function utilizacaoBanda(id_equipamento){
     return database.executar(instrucaoSql);
 }
 
-function alertasAtivosrede(id_equipamento){
-    console.log("ALERTAS rEDE MODEL");
+function alertasAtivosRede(id_equipamento){
+    console.log("ALERTAS REDE MODEL");
 
     var instrucaoSql = `
         SELECT COUNT(a.id) AS quantidade_alertas
@@ -48,7 +48,7 @@ function alertasAtivosrede(id_equipamento){
         JOIN tipoComponente tc
             ON c.fkTipo = tc.id
         WHERE l.fkEquipamento = ${id_equipamento}
-        AND tc.tipo LIKE 'rede%'
+        AND tc.tipo LIKE 'Rede%'
         AND a.data_hora >= NOW() - INTERVAL 24 HOUR
         AND a.data_hora <= NOW();
     `;
@@ -83,9 +83,9 @@ function historicoTrafego(id_equipamento) {
 }
 
 function previsaoLatencia(id_equipamento){
-    console.log("PREVISÃO latencia MODEL");
+    console.log("PREVISÃO LATÊNCIA MODEL");
         var instrucaoSql = `
-            SELECT componente, valor_captura, data_hora FROM vw_historico_leituras WHERE componente = "rede - latencia" AND id_equipamento = ${id_equipamento} AND data_hora >= NOW() - INTERVAL 60 minute AND data_hora <= NOW() ORDER BY data_hora ASC;
+            SELECT componente, valor_captura, data_hora FROM vw_historico_leituras WHERE componente = 'rede - latencia' AND id_equipamento = ${id_equipamento} AND data_hora >= NOW() - INTERVAL 60 minute AND data_hora <= NOW() ORDER BY data_hora ASC;
         `;
         console.log("Executando a instrução SQL: \n" + instrucaoSql);
         return database.executar(instrucaoSql);
@@ -93,7 +93,7 @@ function previsaoLatencia(id_equipamento){
 // adicionar cálculo da previsão! 
 
 function rankingLatencia(id_equipamento) {
-    console.log("RANKING latencia MODEL");
+    console.log("RANKING LATÊNCIA MODEL");
 
     var instrucaoSql = `
         SELECT
@@ -131,7 +131,7 @@ module.exports={
     recepcao,
     envio,
     utilizacaoBanda,
-    alertasAtivosrede,
+    alertasAtivosRede,
     historicoTrafego,
     previsaoLatencia,
     rankingLatencia

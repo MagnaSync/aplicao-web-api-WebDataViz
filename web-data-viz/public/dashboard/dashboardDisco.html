@@ -149,6 +149,7 @@
                 <a href="dashboard-rede.html" class="nav-link">Visão Rede</a>
                 <a href="dashboardDisco.html" class="nav-link active" aria-current="page">Armazenamento DICOM</a>
                 <a href="dashboard.html#cadastro" class="nav-link">Cadastro</a>
+                <a href="dashboardAndre.html" class="nav-link" id="nav-link-alertas">Gestão de Alertas</a>
             </nav>
 
             <div class="sidebar-footer">
@@ -182,37 +183,31 @@
 
         <!-- ===================== CONTEÚDO PRINCIPAL ===================== -->
         <main class="dash-main">
+            <header class="dash-topbar">
+                <div class="unit-badge">
+                    <div>
+                        <small>Servidor PACS Monitorado</small>
+                        <div><strong id="topbar-servidor-nome">Carregando servidores...</strong></div>
+                    </div>
+                </div>
+                <div class="topbar-actions">
+                    <select class="select-unit" id="unit-selector" aria-label="Selecionar Servidor PACS">
+                        <option value="">Carregando servidores...</option>
+                    </select>
+                    <button type="button" class="topbar-button btn-gerar-relatorio" onclick="abrirModalRelatorio()">Gerar relatório</button>
+                    <a href="../index.html" class="topbar-button">Página Inicial</a>
+                </div>
+            </header>
+
             <div class="dash-content">
                 <section class="dash-view disco-view">
 
-                    <!-- Cabeçalho Superior (conforme layout referência) -->
-                    <header class="disco-header">
-                        <div class="disco-header-left">
+                    <div class="content-header">
+                        <div>
                             <h1>Gestão Preditiva de Capacidade e Armazenamento DICOM</h1>
-                            <p id="servidor-subtitulo">Servidor Monitorado: PACS-SRV-01 – Armazenamento Principal</p>
+                            <p id="servidor-subtitulo">Servidor Monitorado: --</p>
                         </div>
-
-                        <div class="disco-header-actions">
-                            <div class="server-select-box">
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5B7396"
-                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="2" y="3" width="20" height="7" rx="2" />
-                                    <rect x="2" y="14" width="20" height="7" rx="2" />
-                                    <line x1="6" y1="6.5" x2="6.01" y2="6.5" />
-                                    <line x1="6" y1="17.5" x2="6.01" y2="17.5" />
-                                </svg>
-                                <select id="unit-selector" aria-label="Selecionar Servidor PACS">
-                                    <option value="1">PACS-SRV-01</option>
-                                    <option value="2">PACS-SRV-02</option>
-                                    <option value="3">PACS-SRV-03</option>
-                                </select>
-                            </div>
-
-                            <button type="button" class="topbar-button btn-gerar-relatorio" onclick="abrirModalRelatorio()">
-                                Gerar relatório
-                            </button>
-                        </div>
-                    </header>
+                    </div>
 
                     <!-- Linha 1: 4 Cards de KPIs Estratégicos -->
                     <section class="disco-kpi-grid">

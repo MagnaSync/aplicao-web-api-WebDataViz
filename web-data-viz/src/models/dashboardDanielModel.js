@@ -133,14 +133,14 @@ function obterRankingProblemas(hospitalId) {
     var instrucaoSql = `
         SELECT
             ${selecaoNome},
-            COUNT(DISTINCT CASE WHEN severidade = 'Bloqueio' THEN alerta_id END) AS bloqueio,
-            COUNT(DISTINCT CASE WHEN severidade = 'Crítico' THEN alerta_id END) AS criticos,
-            COUNT(DISTINCT CASE WHEN severidade = 'Atenção' THEN alerta_id END) AS atencao,
+            COUNT(DISTINCT CASE WHEN LOWER(severidade) = 'bloqueio' THEN alerta_id END) AS bloqueio,
+            COUNT(DISTINCT CASE WHEN LOWER(severidade) IN ('critico', 'crítico') THEN alerta_id END) AS criticos,
+            COUNT(DISTINCT CASE WHEN LOWER(severidade) IN ('atencao', 'atenção') THEN alerta_id END) AS atencao,
             COUNT(DISTINCT alerta_id) AS total_incidentes,
             (
-                (COUNT(DISTINCT CASE WHEN severidade = 'Bloqueio' THEN alerta_id END) * 3) +
-                (COUNT(DISTINCT CASE WHEN severidade = 'Crítico' THEN alerta_id END) * 2) +
-                COUNT(DISTINCT CASE WHEN severidade = 'Atenção' THEN alerta_id END)
+                (COUNT(DISTINCT CASE WHEN LOWER(severidade) = 'bloqueio' THEN alerta_id END) * 3) +
+                (COUNT(DISTINCT CASE WHEN LOWER(severidade) IN ('critico', 'crítico') THEN alerta_id END) * 2) +
+                COUNT(DISTINCT CASE WHEN LOWER(severidade) IN ('atencao', 'atenção') THEN alerta_id END)
             ) AS indice_criticidade
         FROM vw_incidentes
         ${whereHospital}
@@ -235,7 +235,7 @@ function contarServidoresCriticosPorHospital() {
             hospital_id,
             COUNT(DISTINCT equipamento_id) AS servidores_criticos
         FROM vw_incidentes
-        WHERE severidade IN ('Crítico', 'Bloqueio')
+        WHERE LOWER(severidade) IN ('critico', 'crítico', 'bloqueio')
           AND status_chamado IN ('Sem Chamado', 'Aberto', 'Em Andamento')
           AND data_hora >= (SELECT MAX(data_hora) - INTERVAL 7 DAY FROM alerta)
         GROUP BY hospital_id;

@@ -568,12 +568,6 @@ function preencherUsuarioSidebar() {
   document.getElementById('sidebar-user-name').textContent = nome;
   document.getElementById('sidebar-user-role').textContent = cargo;
   document.getElementById('sidebar-user-avatar').textContent = iniciais;
-
-  const linkAlertas = document.getElementById('nav-link-alertas');
-  if (linkAlertas) {
-    const ehGerente = cargo && cargo.trim().toLowerCase().includes('gerente');
-    linkAlertas.style.display = ehGerente ? 'flex' : 'none';
-  }
 }
 
 /** Registra a solicitação no MySQL; o Python gera o PDF posteriormente. */
@@ -608,7 +602,10 @@ async function carregarServidores() {
   if (!seletor) return false;
 
   try {
-    const resposta = await fetch('/visaoGeral/servidores', { cache: 'no-store' });
+    const queryHospital = sessionStorage.ID_HOSPITAL
+      ? `?hospitalId=${encodeURIComponent(sessionStorage.ID_HOSPITAL)}`
+      : '';
+    const resposta = await fetch(`/visaoGeral/servidores${queryHospital}`, { cache: 'no-store' });
     if (!resposta.ok) throw new Error(`Erro HTTP ${resposta.status}`);
     const lista = await resposta.json();
     seletor.replaceChildren();

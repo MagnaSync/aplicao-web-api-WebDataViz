@@ -249,12 +249,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const totais = { Processador: 0, Ram: 0, Disco: 0, Rede: 0 };
     if (Array.isArray(lista)) {
       for (const item of lista) {
-        const comp = String(item.componente || '');
+        const comp = String(item.componente || '').trim().toLowerCase();
         const qtd = Number(item.qtd || 0);
-        if (comp === 'Processador') totais.Processador += qtd;
-        else if (comp === 'Ram') totais.Ram += qtd;
-        else if (comp === 'Disco') totais.Disco += qtd;
-        else if (comp.startsWith('Rede')) totais.Rede += qtd;
+        if (comp === 'processador') totais.Processador += qtd;
+        else if (comp === 'ram') totais.Ram += qtd;
+        else if (comp === 'disco') totais.Disco += qtd;
+        else if (comp.startsWith('rede')) totais.Rede += qtd;
       }
     }
 
@@ -318,7 +318,10 @@ document.addEventListener('DOMContentLoaded', () => {
   async function carregarServidores() {
     if (!unitSelector) return false;
     try {
-      const resposta = await fetch('/visaoGeral/servidores');
+      const queryHospital = sessionStorage.ID_HOSPITAL
+        ? `?hospitalId=${encodeURIComponent(sessionStorage.ID_HOSPITAL)}`
+        : '';
+      const resposta = await fetch(`/visaoGeral/servidores${queryHospital}`);
       if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
       const lista = await resposta.json();
       unitSelector.replaceChildren();
@@ -406,13 +409,6 @@ document.addEventListener('DOMContentLoaded', () => {
         partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : '')
       ).toUpperCase();
     }
-
-    // Exibe o link da dashboard de Gestão de Alertas para todos os gerentes
-    const linkAlertas = document.getElementById('nav-link-alertas');
-    if (linkAlertas) {
-      const ehGerente = cargoUsuarioSessao && cargoUsuarioSessao.trim().toLowerCase().includes('gerente');
-      linkAlertas.style.display = ehGerente ? 'flex' : 'none';
-    }
   }
 
   atualizarPerfilSidebar();
@@ -449,6 +445,11 @@ document.addEventListener('DOMContentLoaded', () => {
         views[key].style.display = key === targetView ? 'flex' : 'none';
       }
     });
+
+    const btnRelatorioVisao = document.getElementById('btn-relatorio-visao');
+    if (btnRelatorioVisao) {
+      btnRelatorioVisao.style.display = targetView === 'cadastro' ? 'none' : '';
+    }
 
     navLinks.forEach((link) => {
       const href = link.getAttribute('href');

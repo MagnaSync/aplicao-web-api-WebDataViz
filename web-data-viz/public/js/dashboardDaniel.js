@@ -550,9 +550,14 @@ function exibirTabelaCarteira() {
 }
 
 function badgeSeveridade(sev) {
-    if (sev === "Bloqueio") return '<span class="kpi-badge bloqueio">Bloqueio</span>';
-    if (sev === "Crítico") return '<span class="kpi-badge critical">Crítico</span>';
-    return `<span class="kpi-badge warn">${sev || "Atenção"}</span>`;
+    var normalizada = String(sev || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+    if (normalizada === "bloqueio") return '<span class="kpi-badge bloqueio">Bloqueio</span>';
+    if (normalizada === "critico") return '<span class="kpi-badge critical">Crítico</span>';
+    return `<span class="kpi-badge warn">${normalizada === "atencao" ? "Atenção" : (sev || "Atenção")}</span>`;
 }
 
 function badgeStatusChamado(status, tempoMin) {

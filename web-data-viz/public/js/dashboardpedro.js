@@ -48,12 +48,6 @@ function preencherSidebar(sessao) {
   document.getElementById('sidebar-user-avatar').textContent = iniciais;
   document.getElementById('sidebar-user-name').textContent = nome;
   document.getElementById('sidebar-user-role').textContent = cargo;
-
-  const linkAlertas = document.getElementById('nav-link-alertas');
-  if (linkAlertas) {
-    const ehGerente = cargo && cargo.trim().toLowerCase().includes('gerente');
-    linkAlertas.style.display = ehGerente ? 'flex' : 'none';
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -128,7 +122,10 @@ async function obterServidores() {
   if (RAM_CONFIG.USAR_MOCK) {
     return Object.entries(SERVIDORES_MOCK).map(([id, cfg]) => ({ id: Number(id), nome: cfg.nome }));
   }
-  return chamarApi('/dashboardpedro/servidores');
+  const queryHospital = sessionStorage.ID_HOSPITAL
+    ? `?hospitalId=${encodeURIComponent(sessionStorage.ID_HOSPITAL)}`
+    : '';
+  return chamarApi(`/dashboardpedro/servidores${queryHospital}`);
 }
 
 async function obterDadosRam(equipamentoId) {

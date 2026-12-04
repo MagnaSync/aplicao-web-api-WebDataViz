@@ -1,3 +1,4 @@
+
 -- Arquivo de carga inicial, dados de demonstração e consultas do MagnaSync (MySQL).
 -- Execute após rodar script-tabelas.sql em um banco limpo.
 
@@ -77,9 +78,10 @@ INSERT INTO comandos (fkTipo, biblioteca, comando, descricao) VALUES
 (3, 'psutil', 'cpu_count', 'Núcleos lógicos');
 
 INSERT INTO cargo (funcao) VALUES
-('Gerente'),
-('Analista'),
-('Administração');
+('tecnico'),
+('analista'),
+('gerente'),
+('administrador');
 
 -- Hospitais base (IDs 1 e 2)
 INSERT INTO hospital (nome, cnpj, telefone, email) VALUES
@@ -92,26 +94,26 @@ INSERT INTO endereco (cep, logradouro, numero, complemento) VALUES
 ('00000090', 'Avenida das Clínicas', '101', NULL);
 
 INSERT INTO categoria_alerta (classificacao) VALUES
-('Atenção'),
-('Crítico'),
-('Bloqueio');
+('atencao'),
+('critico'),
+('bloqueio');
 
 -- Funcionários iniciais (senha usa o valor padrão '1234')
 INSERT INTO funcionario (nome, hospital_id, cargo_id) VALUES
 (
     'Carlos Magno',
     (SELECT id FROM hospital WHERE nome = 'Hospital_MagnaSync'),
-    (SELECT id FROM cargo WHERE funcao = 'Administração')
+    (SELECT id FROM cargo WHERE funcao = 'analista')
 ),
 (
     'Bianca Silva',
     (SELECT id FROM hospital WHERE nome = 'Hospital_das_Clinicas'),
-    (SELECT id FROM cargo WHERE funcao = 'Gerente')
+    (SELECT id FROM cargo WHERE funcao = 'gerente')
 ),
 (
-    'Bernardo Lopes',
+    'Renata Lopes',
     (SELECT id FROM hospital WHERE nome = 'Hospital_das_Clinicas'),
-    (SELECT id FROM cargo WHERE funcao = 'Analista')
+    (SELECT id FROM cargo WHERE funcao = 'administrador')
 );
 
 -- Contatos iniciais
@@ -128,8 +130,8 @@ INSERT INTO contato (telefone, email, fkFuncionario) VALUES
 ),
 (
     '11999990002',
-    'bernardo.analista@magnasync.com',
-    (SELECT id FROM funcionario WHERE nome = 'Bernardo Lopes')
+    'renata@magnasync.com',
+    (SELECT id FROM funcionario WHERE nome = 'Renata Lopes')
 );
 
 -- ============================================================

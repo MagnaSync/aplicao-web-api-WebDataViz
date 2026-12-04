@@ -187,7 +187,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 async function inicializarDadosReais() {
   try {
-    const resposta = await fetch("/disco/servidores");
+    const queryHospital = sessionStorage.ID_HOSPITAL
+      ? `?hospitalId=${encodeURIComponent(sessionStorage.ID_HOSPITAL)}`
+      : "";
+    const resposta = await fetch(`/disco/servidores${queryHospital}`);
     if (resposta.status === 200) {
       const servidores = await resposta.json();
       if (Array.isArray(servidores) && servidores.length > 0) {
@@ -253,6 +256,10 @@ function atualizarCabecalho(dados) {
   const elSub = document.getElementById("servidor-subtitulo");
   if (elSub) {
     elSub.textContent = `Servidor Monitorado: ${dados.nomeExibicao}`;
+  }
+  const elTopbar = document.getElementById("topbar-servidor-nome");
+  if (elTopbar) {
+    elTopbar.textContent = dados.nomeExibicao;
   }
 }
 
@@ -620,7 +627,8 @@ function atualizarModalRelatorio(dados) {
   const statusTexto = urgente ? "Atenção (< 30 dias até limite)" : "Operação Normal";
 
   document.getElementById("modal-relatorio-titulo").textContent = dados.nomeExibicao;
-  document.getElementById("rel-modal-hospital").textContent = dados.hospital;
+  document.getElementById("rel-modal-hospital").textContent =
+    (sessionStorage.NOME_HOSPITAL || dados.hospital || "").replace(/_/g, " ");
   document.getElementById("rel-modal-data-emissao").textContent =
     `${new Date().toLocaleDateString("pt-BR")} às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
 

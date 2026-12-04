@@ -105,7 +105,7 @@ function trafegoRede(req, res) {
 
 
 function listarServidores(req, res) {
-    visaoGeralModel.listarServidores()
+    visaoGeralModel.listarServidores(req.query.hospitalId)
         .then(function (resultado) {
             res.json(resultado);
         })

@@ -3,15 +3,33 @@ var relatorioAlertasPdf = require("../services/relatorioAlertasPdf");
 var slackService = require("../services/slackService");
 
 /**
- * Garante que apenas usuários com perfil Gerente acessem as rotas desta dashboard.
+ * Garante que apenas usuários com perfil Técnico, Analista ou Gerente acessem as rotas desta dashboard.
  */
 function ehGerenteAutorizado(req, res) {
-    var cargo = req.headers["x-cargo-usuario"];
-    if (!cargo || !cargo.trim().toLowerCase().includes("gerente")) {
-        res.status(403).json({ erro: "Acesso restrito ao perfil Gerente." });
+    var cargo = String(req.headers["x-cargo-usuario"] || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+
+    var autorizado =
+        cargo.includes("gerente") ||
+        cargo.includes("gestor") ||
+        cargo.includes("analista") ||
+        cargo.includes("tecnico");
+
+    if (!autorizado) {
+        res.status(403).json({ erro: "Acesso restrito aos perfis Técnico, Analista e Gerente." });
         return false;
     }
     return true;
+}
+
+function lerFiltros(req) {
+    return {
+        hospitalId: req.query.hospitalId,
+        equipamentoId: req.query.equipamentoId
+    };
 }
 
 /**
@@ -20,7 +38,7 @@ function ehGerenteAutorizado(req, res) {
 function responderConsulta(req, res, buscarNoBanco, formatarResposta) {
     if (!ehGerenteAutorizado(req, res)) return;
 
-    buscarNoBanco()
+    buscarNoBanco(lerFiltros(req))
         .then(function (resultado) {
             var payload = formatarResposta ? formatarResposta(resultado) : resultado;
             res.json(payload);
@@ -124,14 +142,15 @@ function lerCabecalhoTexto(req, nome, padrao) {
 
 async function coletarDadosRelatorio(req) {
     var agora = new Date();
+    var filtros = lerFiltros(req);
     var resultados = await Promise.all([
-        dashBoardAndreModel.buscarResumoCriticidade(),
-        dashBoardAndreModel.buscarComponenteCritico(),
-        dashBoardAndreModel.buscarTaxaReincidencia(),
-        dashBoardAndreModel.buscarServidorTopOfensor(),
-        dashBoardAndreModel.listarAlertasPorTurno(),
-        dashBoardAndreModel.listarAlertasPorComponente(),
-        dashBoardAndreModel.listarIncidentesRecentes()
+        dashBoardAndreModel.buscarResumoCriticidade(filtros),
+        dashBoardAndreModel.buscarComponenteCritico(filtros),
+        dashBoardAndreModel.buscarTaxaReincidencia(filtros),
+        dashBoardAndreModel.buscarServidorTopOfensor(filtros),
+        dashBoardAndreModel.listarAlertasPorTurno(filtros),
+        dashBoardAndreModel.listarAlertasPorComponente(filtros),
+        dashBoardAndreModel.listarIncidentesRecentes(filtros)
     ]);
 
     return {

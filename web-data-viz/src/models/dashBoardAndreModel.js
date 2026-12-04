@@ -1,16 +1,27 @@
 var database = require("../database/config");
 
+function montarFiltro(filtros) {
+    var f = filtros || {};
+    var partes = [];
+    if (Number(f.hospitalId) > 0) partes.push("e.hospital_id = " + Number(f.hospitalId));
+    if (Number(f.equipamentoId) > 0) partes.push("e.id = " + Number(f.equipamentoId));
+    return partes.length ? " AND " + partes.join(" AND ") : "";
+}
+
 /**
  * KPI 1: Total de alertas e alertas graves (Crítico/Bloqueio) nos últimos 30 dias.
  */
-function buscarResumoCriticidade() {
+function buscarResumoCriticidade(filtros) {
     var instrucaoSql = `
         SELECT
             COUNT(*) AS total,
-            SUM(CASE WHEN ca.classificacao IN ('Crítico', 'Bloqueio') THEN 1 ELSE 0 END) AS graves
+            SUM(CASE WHEN LOWER(ca.classificacao) IN ('critico', 'crítico', 'bloqueio') THEN 1 ELSE 0 END) AS graves
         FROM alerta a
         JOIN categoria_alerta ca ON ca.id = a.categoria_alerta_id
-        WHERE a.data_hora >= NOW() - INTERVAL 30 DAY;
+        JOIN leitura l ON l.id = a.leitura_id
+        JOIN equipamento e ON e.id = l.fkEquipamento
+        WHERE a.data_hora >= NOW() - INTERVAL 30 DAY
+        ${montarFiltro(filtros)};
     `;
     return database.executar(instrucaoSql);
 }
@@ -18,18 +29,20 @@ function buscarResumoCriticidade() {
 /**
  * KPI 2: Componente com maior volume de alertas graves nos últimos 30 dias.
  */
-function buscarComponenteCritico() {
+function buscarComponenteCritico(filtros) {
     var instrucaoSql = `
         SELECT
             tc.tipo AS componente,
             COUNT(*) AS total_alertas,
-            SUM(CASE WHEN ca.classificacao IN ('Crítico', 'Bloqueio') THEN 1 ELSE 0 END) AS graves
+            SUM(CASE WHEN LOWER(ca.classificacao) IN ('critico', 'crítico', 'bloqueio') THEN 1 ELSE 0 END) AS graves
         FROM alerta a
         JOIN categoria_alerta ca ON ca.id = a.categoria_alerta_id
         JOIN leitura l ON l.id = a.leitura_id
+        JOIN equipamento e ON e.id = l.fkEquipamento
         JOIN componente c ON c.id = l.fkComponente
         JOIN tipoComponente tc ON tc.id = c.fkTipo
         WHERE a.data_hora >= NOW() - INTERVAL 30 DAY
+        ${montarFiltro(filtros)}
         GROUP BY tc.id, tc.tipo
         ORDER BY graves DESC, total_alertas DESC
         LIMIT 1;
@@ -40,7 +53,7 @@ function buscarComponenteCritico() {
 /**
  * KPI 3: Alertas repetidos no mesmo servidor e componente entre 15 min e 24h (30 dias).
  */
-function buscarTaxaReincidencia() {
+function buscarTaxaReincidencia(filtros) {
     var instrucaoSql = `
         SELECT
             COUNT(*) AS total,
@@ -57,7 +70,9 @@ function buscarTaxaReincidencia() {
             ) AS reincidentes
         FROM alerta a
         JOIN leitura l ON l.id = a.leitura_id
-        WHERE a.data_hora >= NOW() - INTERVAL 30 DAY;
+        JOIN equipamento e ON e.id = l.fkEquipamento
+        WHERE a.data_hora >= NOW() - INTERVAL 30 DAY
+        ${montarFiltro(filtros)};
     `;
     return database.executar(instrucaoSql);
 }
@@ -65,7 +80,7 @@ function buscarTaxaReincidencia() {
 /**
  * KPI 4: Servidor (MAC address) com maior quantidade de alertas nos últimos 30 dias.
  */
-function buscarServidorTopOfensor() {
+function buscarServidorTopOfensor(filtros) {
     var instrucaoSql = `
         SELECT
             e.mac_adress AS servidor,
@@ -74,6 +89,7 @@ function buscarServidorTopOfensor() {
         JOIN leitura l ON l.id = a.leitura_id
         JOIN equipamento e ON e.id = l.fkEquipamento
         WHERE a.data_hora >= NOW() - INTERVAL 30 DAY
+        ${montarFiltro(filtros)}
         GROUP BY e.id, e.mac_adress
         ORDER BY total_alertas DESC
         LIMIT 1;
@@ -84,7 +100,7 @@ function buscarServidorTopOfensor() {
 /**
  * Gráfico 1: Distribuição de alertas por turno hospitalar nos últimos 7 dias.
  */
-function listarAlertasPorTurno() {
+function listarAlertasPorTurno(filtros) {
     var instrucaoSql = `
         SELECT
             CASE
@@ -96,7 +112,10 @@ function listarAlertasPorTurno() {
             COUNT(*) AS qtd
         FROM alerta a
         JOIN categoria_alerta ca ON ca.id = a.categoria_alerta_id
+        JOIN leitura l ON l.id = a.leitura_id
+        JOIN equipamento e ON e.id = l.fkEquipamento
         WHERE a.data_hora >= NOW() - INTERVAL 7 DAY
+        ${montarFiltro(filtros)}
         GROUP BY turno, ca.classificacao
         ORDER BY turno, ca.classificacao;
     `;
@@ -106,7 +125,7 @@ function listarAlertasPorTurno() {
 /**
  * Gráfico 2: Quantidade diária de alertas por tipo de componente nos últimos 7 dias.
  */
-function listarAlertasPorComponente() {
+function listarAlertasPorComponente(filtros) {
     var instrucaoSql = `
         SELECT
             tc.tipo AS componente,
@@ -114,9 +133,11 @@ function listarAlertasPorComponente() {
             COUNT(*) AS qtd
         FROM alerta a
         JOIN leitura l ON l.id = a.leitura_id
+        JOIN equipamento e ON e.id = l.fkEquipamento
         JOIN componente c ON c.id = l.fkComponente
         JOIN tipoComponente tc ON tc.id = c.fkTipo
         WHERE a.data_hora >= NOW() - INTERVAL 7 DAY
+        ${montarFiltro(filtros)}
         GROUP BY tc.tipo, dia
         ORDER BY dia, tc.tipo;
     `;
@@ -126,7 +147,7 @@ function listarAlertasPorComponente() {
 /**
  * Tabela: Fila dos incidentes pendentes mais recentes (valores percentuais em %).
  */
-function listarIncidentesRecentes() {
+function listarIncidentesRecentes(filtros) {
     var instrucaoSql = `
        SELECT
     a.id AS alerta_id,
@@ -149,6 +170,7 @@ JOIN categoria_alerta ca ON ca.id = a.categoria_alerta_id
 LEFT JOIN chamado ch ON ch.fkAlerta = a.id
 LEFT JOIN status_chamado sc ON sc.id = ch.fkStatus
 WHERE (sc.descricao IS NULL OR sc.descricao NOT IN ('Finalizado', 'Cancelado'))
+${montarFiltro(filtros)}
 ORDER BY a.data_hora DESC, ca.id DESC
 LIMIT 50;
     `;
