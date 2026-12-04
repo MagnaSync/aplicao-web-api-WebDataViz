@@ -80,7 +80,7 @@ document.addEventListener("DOMContentLoaded", function () {
     configurarModalRelatorio(cargo, nome, hospital);
 
     // Atualiza gráficos, KPIs e tabela de 20 em 20 segundos
-    var INTERVALO_ATUALIZACAO_MS = 20000;
+    var INTERVALO_ATUALIZACAO_MS = 5000;
     setInterval(function () {
         carregarTudo(cargo);
     }, INTERVALO_ATUALIZACAO_MS);

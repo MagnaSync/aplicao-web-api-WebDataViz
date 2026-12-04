@@ -102,7 +102,7 @@ INSERT INTO categoria_alerta (classificacao) VALUES
 INSERT INTO funcionario (nome, hospital_id, cargo_id) VALUES
 (
     'Carlos Magno',
-    (SELECT id FROM hospital WHERE nome = 'Hospital_MagnaSync'),
+    (SELECT id FROM hospital WHERE nome = 'Hospital_das_Clinicas'),
     (SELECT id FROM cargo WHERE funcao = 'analista')
 ),
 (
@@ -112,7 +112,7 @@ INSERT INTO funcionario (nome, hospital_id, cargo_id) VALUES
 ),
 (
     'Renata Lopes',
-    (SELECT id FROM hospital WHERE nome = 'Hospital_das_Clinicas'),
+    (SELECT id FROM hospital WHERE nome = 'Hospital_MagnaSync'),
     (SELECT id FROM cargo WHERE funcao = 'administrador')
 );
 

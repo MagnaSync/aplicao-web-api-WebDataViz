@@ -43,7 +43,6 @@ function ultimaLeituraComponente(id_equipamento, componente, metrica) {
         FROM vw_historico_leituras
         WHERE componente = '${componente}'
           AND id_equipamento = ${id_equipamento}
-          AND data_hora >= NOW() - INTERVAL 30 SECOND
           ${filtroMetrica}
         ORDER BY data_hora DESC, id_leitura DESC
         LIMIT 1;

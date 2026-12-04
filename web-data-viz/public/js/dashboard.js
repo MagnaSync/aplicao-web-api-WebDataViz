@@ -292,7 +292,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const semDados = {texto: 'Sem dados', nivel: -1, badgeClass: 'kpi-badge normal', dotClass: 'status-dot'};
   async function buscar(rota, id) {
     try {
-      const resposta = await fetch(`/visaoGeral/${rota}/${id}`);
+      const resposta = await fetch(`/visaoGeral/${rota}/${id}`, { cache: 'no-store' });
       if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
       const dados = await resposta.json();
       if (!Array.isArray(dados)) throw new Error('Resposta inesperada');
@@ -321,7 +321,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const queryHospital = sessionStorage.ID_HOSPITAL
         ? `?hospitalId=${encodeURIComponent(sessionStorage.ID_HOSPITAL)}`
         : '';
-      const resposta = await fetch(`/visaoGeral/servidores${queryHospital}`);
+      const resposta = await fetch(`/visaoGeral/servidores${queryHospital}`, { cache: 'no-store' });
       if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
       const lista = await resposta.json();
       unitSelector.replaceChildren();
@@ -413,9 +413,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   atualizarPerfilSidebar();
   document.addEventListener('DOMContentLoaded', atualizarPerfilSidebar);
-  sincronizarServidorInicial();
-
-  setInterval(() => { if (!ocupado) sincronizarServidorInicial(); }, INTERVALO_MS);
   (async () => {
     if (await carregarServidores()) {
       await sincronizarServidorInicial();

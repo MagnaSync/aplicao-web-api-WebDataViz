@@ -49,8 +49,7 @@ function alertasAtivosRede(id_equipamento){
             ON c.fkTipo = tc.id
         WHERE l.fkEquipamento = ${id_equipamento}
         AND tc.tipo LIKE 'Rede%'
-        AND a.data_hora >= NOW() - INTERVAL 24 HOUR
-        AND a.data_hora <= NOW();
+        AND a.data_hora >= NOW() - INTERVAL 24 HOUR;
     `;
 
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
@@ -73,7 +72,6 @@ function historicoTrafego(id_equipamento) {
         )
         AND id_equipamento = ${id_equipamento}
         AND data_hora >= NOW() - INTERVAL 30 MINUTE
-        AND data_hora <= NOW()
         ORDER BY data_hora ASC;
     `;
 
@@ -85,7 +83,7 @@ function historicoTrafego(id_equipamento) {
 function previsaoLatencia(id_equipamento){
     console.log("PREVISÃO LATÊNCIA MODEL");
         var instrucaoSql = `
-            SELECT componente, valor_captura, data_hora FROM vw_historico_leituras WHERE componente = 'rede - latencia' AND id_equipamento = ${id_equipamento} AND data_hora >= NOW() - INTERVAL 60 minute AND data_hora <= NOW() ORDER BY data_hora ASC;
+            SELECT componente, valor_captura, data_hora FROM vw_historico_leituras WHERE componente = 'rede - latencia' AND id_equipamento = ${id_equipamento} AND data_hora >= NOW() - INTERVAL 60 minute ORDER BY data_hora ASC;
         `;
         console.log("Executando a instrução SQL: \n" + instrucaoSql);
         return database.executar(instrucaoSql);
@@ -113,7 +111,6 @@ function rankingLatencia(id_equipamento) {
         WHERE componente = 'rede - latencia'
         AND id_equipamento = ${id_equipamento}
         AND data_hora >= NOW() - INTERVAL 7 DAY
-        AND data_hora <= NOW()
 
         GROUP BY intervalo_60_min
 

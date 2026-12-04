@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/dashboard.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="../js/permissoesDashboard.js" defer></script>
   <script src="../js/dashboardAndre.js" defer></script>
 </head>
 <body>
@@ -54,14 +55,13 @@
       </a>
 
       <nav class="sidebar-nav" aria-label="Navegação do Dashboard">
-        <a href="dashboard.html" class="nav-link">Visão Geral</a>
+        <a href="dashboard.html#overview" class="nav-link">Visão Geral</a>
         <a href="dashboardCpu.html" class="nav-link">Visão CPU</a>
-        <a href="dashboardpedro.html" class="nav-link">Memória RAM</a>
+        <a href="dashboardpedro.html" class="nav-link">Visão RAM</a>
         <a href="dashboard-rede.html" class="nav-link">Visão Rede</a>
-        <a href="dashboard.html#relatorio" class="nav-link">Relatório</a>
-        <a href="dashboard.html#suporte" class="nav-link">Suporte</a>
+        <a href="dashboardDisco.html" class="nav-link">Armazenamento DICOM</a>
         <a href="dashboard.html#cadastro" class="nav-link">Cadastro</a>
-        <a href="dashboardAndre.html" class="nav-link active">Gestão de Alertas</a>
+        <a href="dashboardAndre.html" class="nav-link active" id="nav-link-alertas" aria-current="page">Gestão de Alertas</a>
       </nav>
 
       <div class="sidebar-footer">

@@ -11,7 +11,6 @@ function historicoDados(id_equipamento) {
                 AND metrica = 'Percentual de uso'
                 AND id_equipamento = ${id_equipamento}
                 AND data_hora >= NOW() - INTERVAL 60 MINUTE
-                AND data_hora <= NOW()
         ORDER BY data_hora ASC;
     `;
 
@@ -56,8 +55,7 @@ function picoCpu(id_equipamento){
                 WHERE componente = "Processador" 
                     AND metrica = 'Percentual de uso'
                     AND id_equipamento = ${id_equipamento}
-                    AND data_hora >= NOW() - INTERVAL 60 MINUTE
-                    AND data_hora <= NOW();`
+                    AND data_hora >= NOW() - INTERVAL 60 MINUTE;`
     return database.executar(instrucao);
 }
 
