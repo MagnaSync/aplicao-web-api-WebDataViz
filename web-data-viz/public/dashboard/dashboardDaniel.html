@@ -106,17 +106,25 @@
                 <span class="kpi-badge normal" id="kpi-media-badge">-- CHAMADOS / -- PACS</span>
               </div>
             </div>
+
+            <div class="kpi-card">
+              <span>Mais chamados, 30 dias</span>
+              <div class="kpi-row">
+                <strong id="kpi-mais-chamados">--</strong>
+                <span class="kpi-badge normal" id="kpi-mais-chamados-badge">-- · --/servidor</span>
+              </div>
+            </div>
           </section>
 
           <section class="daniel-charts-grid">
             <article class="dash-card daniel-chart-card daniel-card-tl">
               <div class="card-title">
                 <div>
-                  <h2>Chamados Abertos vs. Finalizados</h2>
-                  <small>Comparativo diário nos últimos 7 dias</small>
+                  <h2>Histórico de Saúde da Coleta</h2>
+                  <small>Quedas por dia nos últimos 30 dias · passe o mouse para ver o tempo offline</small>
                 </div>
               </div>
-              <div class="daniel-chart-box"><canvas id="chartChamadosDiarios"></canvas></div>
+              <div class="daniel-chart-box"><canvas id="chartHistoricoSaude"></canvas></div>
             </article>
 
             <article class="dash-card daniel-chart-card daniel-card-tr">
@@ -132,21 +140,21 @@
             <article class="dash-card daniel-chart-card daniel-card-bl">
               <div class="card-title">
                 <div>
-                  <h2 id="titulo-ranking">Ranking de Clientes com Mais Problemas</h2>
-                  <small>Critério: Bloqueio (&times;3) + Crítico (&times;2) + Atenção (&times;1)</small>
+                  <h2>Chamados Abertos vs. Finalizados</h2>
+                  <small>Comparativo diário nos últimos 7 dias</small>
                 </div>
               </div>
-              <div class="daniel-chart-box"><canvas id="chartRankingIncidentes"></canvas></div>
+              <div class="daniel-chart-box"><canvas id="chartChamadosDiarios"></canvas></div>
             </article>
 
             <article class="dash-card daniel-chart-card daniel-card-br">
               <div class="card-title">
                 <div>
-                  <h2>MTTR por Nível de Severidade</h2>
-                  <small>Tempo médio de resolução por criticidade (minutos)</small>
+                  <h2 id="titulo-ranking">Ranking de Clientes com Mais Problemas</h2>
+                  <small>Critério: Bloqueio (&times;3) + Crítico (&times;2) + Atenção (&times;1)</small>
                 </div>
               </div>
-              <div class="daniel-chart-box"><canvas id="chartMttrSeveridade"></canvas></div>
+              <div class="daniel-chart-box"><canvas id="chartRankingIncidentes"></canvas></div>
             </article>
           </section>
         </section>

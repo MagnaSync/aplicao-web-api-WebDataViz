@@ -23,6 +23,10 @@ router.get("/mttr-severidade", function (req, res) {
     dashboardDanielController.obterMttrPorSeveridade(req, res);
 });
 
+router.get("/historico-saude", function (req, res) {
+    dashboardDanielController.obterHistoricoSaudeColeta(req, res);
+});
+
 router.get("/relatorio-carteira", function (req, res) {
     dashboardDanielController.obterRelatorioCarteira(req, res);
 });

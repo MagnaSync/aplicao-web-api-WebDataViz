@@ -141,7 +141,7 @@ function buscarRanking() {
 }
 
 function buscarMttrSeveridade() {
-    buscarDados(`/dashboardDaniel/mttr-severidade${montarQueryEscopo()}`, plotarMttrSeveridade);
+    buscarDados(`/dashboardDaniel/historico-saude${montarQueryEscopo()}`, plotarHistoricoSaude);
 }
 
 function buscarRelatorioCarteira() {
@@ -232,6 +232,16 @@ function exibirKpis(kpis) {
     if (badgeMedia) {
         badgeMedia.innerText = `${totalChamadosSemana} CHAMADOS / ${totalServidores} PACS`;
         badgeMedia.className = "kpi-badge normal";
+    }
+
+    var topHosp = dados ? dados.kpi_mais_chamados : null;
+    definirTexto("kpi-mais-chamados", topHosp ? String(topHosp.total_chamados || 0) : "0");
+    var badgeMaisChamados = document.getElementById("kpi-mais-chamados-badge");
+    if (badgeMaisChamados) {
+        badgeMaisChamados.innerText = topHosp
+            ? `${topHosp.hospital_nome} · ${topHosp.chamados_por_servidor || 0}/servidor`
+            : "Sem chamados no período";
+        badgeMaisChamados.className = "kpi-badge normal";
     }
 }
 
@@ -412,6 +422,62 @@ function plotarRanking(resposta) {
             scales: {
                 x: { stacked: true, beginAtZero: true, ticks: { stepSize: 1, precision: 0 } },
                 y: { stacked: true, grid: { display: false } }
+            }
+        }
+    });
+}
+
+function plotarHistoricoSaude(lista) {
+    var canvas = document.getElementById("chartHistoricoSaude");
+    if (!canvas || typeof Chart === "undefined") return;
+
+    if (mttrSeveridadeChart) {
+        mttrSeveridadeChart.destroy();
+        mttrSeveridadeChart = null;
+    }
+
+    var labels = [];
+    var quedas = [];
+    var minutosOffline = [];
+
+    for (var i = 0; i < (lista || []).length; i++) {
+        var item = lista[i];
+        var diaStr = String(item.dia || "").slice(0, 10);
+        labels.push(diaStr.length === 10 ? `${diaStr.slice(8, 10)}/${diaStr.slice(5, 7)}` : diaStr);
+        quedas.push(Number(item.quedas || 0));
+        minutosOffline.push(Number(item.minutos_offline || 0));
+    }
+
+    mttrSeveridadeChart = new Chart(canvas.getContext("2d"), {
+        type: "bar",
+        data: {
+            labels: labels,
+            datasets: [{
+                label: "Quedas no dia",
+                data: quedas,
+                backgroundColor: "#2563eb",
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        afterLabel: function (ctx) {
+                            var mins = minutosOffline[ctx.dataIndex] || 0;
+                            return `Tempo total offline: ${mins} min`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { precision: 0 }
+                }
             }
         }
     });

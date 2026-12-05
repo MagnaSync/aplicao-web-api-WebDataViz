@@ -59,3 +59,47 @@ app.listen(PORTA_APP, function () {
     \tSe .:producao:. você está se conectando ao banco remoto. \n\n
     \t\tPara alterar o ambiente, comente ou descomente as linhas 1 ou 2 no arquivo 'app.js'\n\n`);
 });
+
+var database = require("./src/database/config");
+
+async function verificarStatusEquipamentos() {
+    try {
+        await database.executar(`
+            INSERT INTO status_equipamento (fkEquipamento, status, data_hora)
+            SELECT e.id, 'offline', NOW()
+            FROM equipamento e
+            WHERE NOT EXISTS (
+                SELECT 1 FROM leitura l
+                WHERE l.fkEquipamento = e.id
+                  AND l.data_hora >= NOW() - INTERVAL 30 SECOND
+            )
+            AND COALESCE((
+                SELECT s.status FROM status_equipamento s
+                WHERE s.fkEquipamento = e.id
+                ORDER BY s.data_hora DESC, s.id DESC
+                LIMIT 1
+            ), 'online') <> 'offline';
+        `);
+
+        await database.executar(`
+            INSERT INTO status_equipamento (fkEquipamento, status, data_hora)
+            SELECT e.id, 'online', NOW()
+            FROM equipamento e
+            WHERE EXISTS (
+                SELECT 1 FROM leitura l
+                WHERE l.fkEquipamento = e.id
+                  AND l.data_hora >= NOW() - INTERVAL 30 SECOND
+            )
+            AND (
+                SELECT s.status FROM status_equipamento s
+                WHERE s.fkEquipamento = e.id
+                ORDER BY s.data_hora DESC, s.id DESC
+                LIMIT 1
+            ) = 'offline';
+        `);
+    } catch (erro) {
+        console.error("Erro ao verificar status dos equipamentos:", erro.message);
+    }
+}
+
+setInterval(verificarStatusEquipamentos, 15 * 1000);

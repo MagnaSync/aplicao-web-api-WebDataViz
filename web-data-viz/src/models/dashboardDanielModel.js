@@ -5,17 +5,17 @@ function filtroHospitalPorColuna(coluna, hospitalId) {
     return hospitalId ? `AND ${coluna} = ${Number(hospitalId)}` : "";
 }
 
-// Saúde da coleta nos últimos 10 minutos e contagem de hospitais/servidores
+// Saúde da coleta nos últimos 30 segundos e contagem de hospitais/servidores
 function obterSaudeColeta(hospitalId) {
     var filtro = filtroHospitalPorColuna("h.id", hospitalId);
     var instrucaoSql = `
         SELECT
             COUNT(DISTINCT h.id) AS total_hospitais,
             COUNT(DISTINCT e.id) AS total_servidores,
-            COUNT(DISTINCT CASE WHEN l.data_hora >= NOW() - INTERVAL 10 MINUTE THEN e.id END) AS servidores_online,
+            COUNT(DISTINCT CASE WHEN l.data_hora >= NOW() - INTERVAL 30 SECOND THEN e.id END) AS servidores_online,
             COALESCE(
                 ROUND(
-                    (COUNT(DISTINCT CASE WHEN l.data_hora >= NOW() - INTERVAL 10 MINUTE THEN e.id END) * 100.0) /
+                    (COUNT(DISTINCT CASE WHEN l.data_hora >= NOW() - INTERVAL 30 SECOND THEN e.id END) * 100.0) /
                     NULLIF(COUNT(DISTINCT e.id), 0),
                     0
                 ),
@@ -23,7 +23,7 @@ function obterSaudeColeta(hospitalId) {
             ) AS saude_coleta_pct
         FROM hospital h
         LEFT JOIN equipamento e ON e.hospital_id = h.id
-        LEFT JOIN leitura l ON l.fkEquipamento = e.id AND l.data_hora >= NOW() - INTERVAL 10 MINUTE
+        LEFT JOIN leitura l ON l.fkEquipamento = e.id AND l.data_hora >= NOW() - INTERVAL 30 SECOND
         WHERE h.id <> 1
           ${filtro};
     `;
@@ -243,6 +243,54 @@ function contarServidoresCriticosPorHospital() {
     return database.executar(instrucaoSql);
 }
 
+// Hospital com mais chamados nos últimos 30 dias (normalizado por servidor)
+function obterHospitalMaisChamados30d(hospitalId) {
+    var filtro = filtroHospitalPorColuna("hb.hospital_id", hospitalId);
+    var instrucaoSql = `
+        SELECT
+            hb.hospital_id,
+            hb.nome_cliente AS hospital_nome,
+            COUNT(DISTINCT i.chamado_id) AS total_chamados,
+            hb.total_maquinas AS total_servidores,
+            ROUND(
+                COUNT(DISTINCT i.chamado_id) / NULLIF(hb.total_maquinas, 0),
+                1
+            ) AS chamados_por_servidor
+        FROM vw_hospitais_base hb
+        LEFT JOIN vw_incidentes i
+            ON i.hospital_id = hb.hospital_id
+            AND i.chamado_id IS NOT NULL
+            AND i.data_abertura >= NOW() - INTERVAL 30 DAY
+        WHERE 1 = 1
+          ${filtro}
+        GROUP BY hb.hospital_id, hb.nome_cliente, hb.total_maquinas
+        ORDER BY chamados_por_servidor DESC, total_chamados DESC
+        LIMIT 1;
+    `;
+    return database.executar(instrucaoSql);
+}
+
+// Histórico de saúde da coleta: quedas por dia (30 dias) + tempo total offline
+function obterHistoricoSaudeColeta(hospitalId) {
+    var filtro = filtroHospitalPorColuna("hospital_id", hospitalId);
+    var instrucaoSql = `
+        SELECT
+            DATE(data_hora) AS dia,
+            COUNT(*) AS quedas,
+            COALESCE(
+                SUM(TIMESTAMPDIFF(MINUTE, data_hora, COALESCE(prox_data_hora, NOW()))),
+                0
+            ) AS minutos_offline
+        FROM vw_quedas_equipamento
+        WHERE status = 'offline'
+          AND data_hora >= NOW() - INTERVAL 30 DAY
+          ${filtro}
+        GROUP BY DATE(data_hora)
+        ORDER BY dia ASC;
+    `;
+    return database.executar(instrucaoSql);
+}
+
 module.exports = {
     obterSaudeColeta,
     obterMetricasChamados,
@@ -256,5 +304,7 @@ module.exports = {
     obterSeveridadesPorHospital,
     obterChamadosPorHospital,
     obterGargalosPorHospital,
-    contarServidoresCriticosPorHospital
+    contarServidoresCriticosPorHospital,
+    obterHospitalMaisChamados30d,
+    obterHistoricoSaudeColeta
 };

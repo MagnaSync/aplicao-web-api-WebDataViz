@@ -170,11 +170,13 @@ function obterKpisGlobais(req, res) {
 
     Promise.all([
         dashboardDanielModel.obterSaudeColeta(hospitalId),
-        dashboardDanielModel.obterMetricasChamados(hospitalId)
+        dashboardDanielModel.obterMetricasChamados(hospitalId),
+        dashboardDanielModel.obterHospitalMaisChamados30d(hospitalId)
     ])
         .then(function (resultados) {
             var coleta = resultados[0][0] || {};
             var chamados = resultados[1][0] || {};
+            var maisChamados = resultados[2][0] || null;
 
             var totalHospitais = Number(coleta.total_hospitais || 0);
             var totalServidores = Number(coleta.total_servidores || 0);
@@ -201,7 +203,8 @@ function obterKpisGlobais(req, res) {
                 mttr_semana_anterior: mttrAnterior,
                 variacao_mttr_pct: variacaoMttrPct,
                 total_chamados_semana: totalChamadosSemana,
-                media_chamados_servidor: mediaChamadosServidor
+                media_chamados_servidor: mediaChamadosServidor,
+                kpi_mais_chamados: maisChamados
             });
         })
         .catch(function (erro) {
@@ -385,12 +388,27 @@ function exportarRelatorioPdf(req, res) {
     });
 }
 
+// Gráfico: Histórico de saúde da coleta (quedas por dia, 30 dias)
+function obterHistoricoSaudeColeta(req, res) {
+    var hospitalId = extrairHospitalId(req);
+
+    dashboardDanielModel.obterHistoricoSaudeColeta(hospitalId)
+        .then(function (resultado) {
+            res.status(200).json(resultado);
+        })
+        .catch(function (erro) {
+            console.log(erro);
+            res.status(500).json(erro.sqlMessage || erro.message);
+        });
+}
+
 module.exports = {
     obterKpisGlobais,
     obterChamadosDiarios,
     obterEvolucaoMttr,
     obterRankingIncidentes,
     obterMttrPorSeveridade,
+    obterHistoricoSaudeColeta,
     obterRelatorioCarteira,
     obterHistoricoIncidentes,
     exportarRelatorioPdf

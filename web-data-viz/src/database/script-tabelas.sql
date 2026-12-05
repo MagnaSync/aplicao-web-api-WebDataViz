@@ -54,6 +54,14 @@ CREATE TABLE equipamento (
     FOREIGN KEY (hospital_id) REFERENCES hospital(id)
 );
 
+CREATE TABLE status_equipamento (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    fkEquipamento INT NOT NULL,
+    status ENUM('online', 'offline') NOT NULL,
+    data_hora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (fkEquipamento) REFERENCES equipamento(id)
+);
+
 CREATE TABLE unidade (
     id INT PRIMARY KEY AUTO_INCREMENT,
     medida VARCHAR(45) UNIQUE NOT NULL
@@ -264,3 +272,16 @@ LEFT JOIN equipamento e ON e.hospital_id = h.id
 LEFT JOIN leitura l ON l.fkEquipamento = e.id
 WHERE h.id <> 1
 GROUP BY h.id, h.nome, h.cnpj, h.email;
+
+CREATE OR REPLACE VIEW vw_quedas_equipamento AS
+SELECT
+    e.hospital_id,
+    s.fkEquipamento,
+    s.status,
+    s.data_hora,
+    LEAD(s.data_hora) OVER (
+        PARTITION BY s.fkEquipamento
+        ORDER BY s.data_hora, s.id
+    ) AS prox_data_hora
+FROM status_equipamento s
+JOIN equipamento e ON e.id = s.fkEquipamento;

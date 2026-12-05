@@ -18,7 +18,7 @@
    Linha de 3 KPIs e Grade Central 2x2
    -------------------------------------------------------------------------- */
 .daniel-kpi-grid {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
 }
 
 .daniel-charts-grid {

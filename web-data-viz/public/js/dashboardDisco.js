@@ -195,7 +195,7 @@ async function inicializarDadosReais() {
         const seletor = document.getElementById("unit-selector");
         if (seletor) {
           seletor.innerHTML = servidores
-            .map((s) => `<option value="${s.id}">${s.hostname}</option>`)
+            .map((s) => `<option value="${s.id}">${s.macAddress || s.hostname}</option>`)
             .join("");
         }
 
