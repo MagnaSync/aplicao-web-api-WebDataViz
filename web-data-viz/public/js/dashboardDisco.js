@@ -107,15 +107,6 @@ let cacheServidoresDisco = {};
 let listaComparativoAtual = [];
 let servidorAtualSelecionado = null;
 
-// ==========================================================================
-// INICIALIZAÇÃO DA TELA
-// ==========================================================================
-document.addEventListener("DOMContentLoaded", async () => {
-  preencherPerfilUsuario();
-  configurarControles();
-  await inicializarDadosReais();
-});
-
 function preencherPerfilUsuario() {
   const nome = sessionStorage.NOME_USUARIO || "Bianca Silva";
   const cargo = sessionStorage.CARGO_USUARIO || "Gerente de TI";

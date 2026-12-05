@@ -1,13 +1,23 @@
 var mysql = require("mysql2");
 
-// CONEXÃO DO BANCO MYSQL SERVER
-var mySqlConfig = {
-    host: process.env.DB_HOST,
-    database: process.env.DB_DATABASE,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    port: process.env.DB_PORT
-};
+// POOL DE CONEXÕES DO BANCO MYSQL SERVER
+var pool = null;
+
+function obterPool() {
+    if (!pool) {
+        pool = mysql.createPool({
+            host: process.env.DB_HOST,
+            database: process.env.DB_DATABASE,
+            user: process.env.DB_USER,
+            password: process.env.DB_PASSWORD,
+            port: process.env.DB_PORT,
+            waitForConnections: true,
+            connectionLimit: 10,
+            queueLimit: 0
+        });
+    }
+    return pool;
+}
 
 function executar(instrucao) {
 
@@ -17,19 +27,13 @@ function executar(instrucao) {
     }
 
     return new Promise(function (resolve, reject) {
-        var conexao = mysql.createConnection(mySqlConfig);
-        conexao.connect();
-        conexao.query(instrucao, function (erro, resultados) {
-            conexao.end();
+        obterPool().query(instrucao, function (erro, resultados) {
             if (erro) {
+                console.error("ERRO NO MySQL SERVER:", erro.sqlMessage || erro.message);
                 reject(erro);
                 return;
             }
-            console.log(resultados);
             resolve(resultados);
-        });
-        conexao.on('error', function (erro) {
-            console.error("ERRO NO MySQL SERVER: ", erro.sqlMessage);
         });
     });
 }
