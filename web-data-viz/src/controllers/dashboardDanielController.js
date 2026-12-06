@@ -1,5 +1,6 @@
 var path = require("path");
 var { execFile } = require("child_process");
+var { resolverPython } = require("../utils/pythonPath");
 var dashboardDanielModel = require("../models/dashboardDanielModel");
 
 // Extrai o hospitalId da query string quando válido, ou retorna null para visão global
@@ -368,13 +369,13 @@ function obterHistoricoIncidentes(req, res) {
 // Gera o relatório PDF via Python e faz o download ou envia para o Slack
 function exportarRelatorioPdf(req, res) {
     var destino = req.query.destino === "slack" ? "slack" : "download";
-    var python = path.resolve("monitoramento-python-hardware/.venv/Scripts/python.exe");
+    var python = resolverPython();
     var script = path.resolve("monitoramento-python-hardware/relatorioAdminPDF.py");
     var pdf = path.resolve("monitoramento-python-hardware/relatorio-admin.pdf");
 
     var args = destino === "slack" ? [script, "slack"] : [script];
 
-    execFile(python, args, function (erro, stdout, stderr) {
+    execFile(python, args, { cwd: path.dirname(script) }, function (erro, stdout, stderr) {
         if (erro) {
             console.error("Erro no PDF/Slack:", stderr || erro.message);
             return res.status(500).json({ erro: "Falha ao processar relatório." });

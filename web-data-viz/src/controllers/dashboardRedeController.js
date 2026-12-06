@@ -4,8 +4,10 @@ const PONTOS_MEDIDOS = 15;   // últimos 15 pontos aparecem como "medido"
 const PONTOS_PREVISAO = 10;  // próximos 10 pontos previstos
 const PONTOS_REGRESSAO = 20; // quantos pontos recentes entram no cálculo
 
+const fs = require("fs");
 const { execFile } = require("child_process");
 const path = require("path");
+const { resolverPython } = require("../utils/pythonPath");
 // ---------------------------------------------------------------
 // Vazão atual de recepção (Rx)
 // O Java já grava o valor em Mbps, então aqui só arredondamos.
@@ -318,14 +320,14 @@ function gerarRelatorio(req, res) {
 
     }
 
-    const pythonPath = process.env.PYTHON_PATH;
-    const scriptPath = process.env.RELATORIO_SCRIPT;
+    const pythonPath = resolverPython();
+    const scriptPath = process.env.RELATORIO_SCRIPT || path.resolve("monitoramento-python-hardware/relatorio-rede.py");
 
-    if (!pythonPath || !scriptPath) {
+    if (!fs.existsSync(scriptPath)) {
 
         return res.status(500).json({
             sucesso: false,
-            mensagem: "Caminhos do Python não configurados."
+            mensagem: "Script do relatório de rede não encontrado."
         });
 
     }

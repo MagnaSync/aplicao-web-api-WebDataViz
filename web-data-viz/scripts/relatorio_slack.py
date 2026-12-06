@@ -108,8 +108,12 @@ def main():
         sys.exit(1)
 
     dados = json.loads(sys.argv[1])
-    bot_token = os.environ.get("SLACK_BOT")
-    channel_id = os.environ.get("SLACK_CHANNEL")
+    bot_token = os.environ.get("SLACK_BOT") or os.environ.get("SLACK_BOT_TOKEN")
+    channel_id = (
+        os.environ.get("SLACK_CHANNEL")
+        or os.environ.get("SLACK_CHANNEL_ID")
+        or os.environ.get("SLACK_CHANNEL_RELATORIO_ID")
+    )
 
     if not bot_token or not channel_id:
         print("SLACK_BOT ou SLACK_CHANNEL nao configurados no .env.", file=sys.stderr)

@@ -2,6 +2,7 @@ var discoModel = require("../models/discoModel");
 
 const { execFile } = require("child_process");
 const path = require("path");
+const { resolverPython } = require("../utils/pythonPath");
 
 function calcularMetricasPreditivas(servidor, historico, leiturasRecentes = []) {
     const capacidadeTotalGb = Number(servidor.capacidadeTotalGb) || 1000;
@@ -165,8 +166,8 @@ async function exportarRelatorioSlack(req, res) {
         return res.status(400).json({ erro: "Dados do servidor ausentes para exportação." });
     }
 
-    const botToken = process.env.SLACK_BOT;
-    const channelId = process.env.SLACK_CHANNEL;
+    const botToken = process.env.SLACK_BOT || process.env.SLACK_BOT_TOKEN;
+    const channelId = process.env.SLACK_CHANNEL || process.env.SLACK_CHANNEL_ID || process.env.SLACK_CHANNEL_RELATORIO_ID;
 
     if (!botToken || !channelId) {
         return res.status(400).json({
@@ -175,7 +176,7 @@ async function exportarRelatorioSlack(req, res) {
     }
 
     const caminhoScript = path.join(__dirname, "..", "..", "scripts", "relatorio_slack.py");
-    const comandoPython = process.platform === "win32" ? "python" : "python3";
+    const comandoPython = resolverPython();
 
     execFile(comandoPython, [caminhoScript, JSON.stringify(dadosRelatorio)], (erro, stdout, stderr) => {
         if (erro) {
