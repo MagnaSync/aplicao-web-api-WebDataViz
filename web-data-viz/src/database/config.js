@@ -12,6 +12,7 @@ function obterPool() {
             password: process.env.DB_PASSWORD,
             port: process.env.DB_PORT,
             waitForConnections: true,
+            allowPublicKeyRetrieval: true,
             connectionLimit: 10,
             queueLimit: 0
         });
