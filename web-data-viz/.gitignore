@@ -7,3 +7,9 @@ package-lock.json
 
 # Artefatos Python / relatórios gerados localmente
 monitoramento-python-hardware/
+.venv/
+venv/
+scripts/.venv/
+scripts/gerados/
+scripts/*.pdf
+scripts/__pycache__/

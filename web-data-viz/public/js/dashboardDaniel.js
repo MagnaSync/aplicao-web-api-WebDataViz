@@ -234,7 +234,7 @@ function exibirKpis(kpis) {
         badgeMedia.className = "kpi-badge normal";
     }
 
-    var topHosp = dados ? dados.kpi_mais_chamados : null;
+    var topHosp = kpis ? kpis.kpi_mais_chamados : null;
     definirTexto("kpi-mais-chamados", topHosp ? String(topHosp.total_chamados || 0) : "0");
     var badgeMaisChamados = document.getElementById("kpi-mais-chamados-badge");
     if (badgeMaisChamados) {

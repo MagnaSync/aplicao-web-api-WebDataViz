@@ -13,14 +13,18 @@ function resolverPython() {
 
     const candidatos = process.platform === "win32"
         ? [
-            path.resolve("monitoramento-python-hardware/.venv/Scripts/python.exe"),
-            path.resolve(".venv/Scripts/python.exe")
+            path.resolve(".venv/Scripts/python.exe"),
+            path.resolve("venv/Scripts/python.exe"),
+            path.resolve("scripts/.venv/Scripts/python.exe"),
+            path.resolve("monitoramento-python-hardware/.venv/Scripts/python.exe")
         ]
         : [
-            path.resolve("monitoramento-python-hardware/.venv/bin/python"),
-            path.resolve("monitoramento-python-hardware/.venv/bin/python3"),
             path.resolve(".venv/bin/python"),
-            path.resolve(".venv/bin/python3")
+            path.resolve(".venv/bin/python3"),
+            path.resolve("venv/bin/python"),
+            path.resolve("scripts/.venv/bin/python"),
+            path.resolve("monitoramento-python-hardware/.venv/bin/python"),
+            path.resolve("../monitoramento-python-hardware/.venv/bin/python")
         ];
 
     for (const candidato of candidatos) {

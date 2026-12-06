@@ -1,0 +1,12 @@
+certifi
+Flask
+Flask-Cors
+fpdf2
+matplotlib
+mysql-connector-python
+numpy
+pillow
+python-dotenv
+reportlab
+requests
+slack_sdk

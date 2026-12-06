@@ -321,7 +321,7 @@ function gerarRelatorio(req, res) {
     }
 
     const pythonPath = resolverPython();
-    const scriptPath = process.env.RELATORIO_SCRIPT || path.resolve("monitoramento-python-hardware/relatorio-rede.py");
+    const scriptPath = process.env.RELATORIO_SCRIPT || path.resolve("scripts/relatorio-rede.py");
 
     if (!fs.existsSync(scriptPath)) {
 

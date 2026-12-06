@@ -370,15 +370,18 @@ function obterHistoricoIncidentes(req, res) {
 function exportarRelatorioPdf(req, res) {
     var destino = req.query.destino === "slack" ? "slack" : "download";
     var python = resolverPython();
-    var script = path.resolve("monitoramento-python-hardware/relatorioAdminPDF.py");
-    var pdf = path.resolve("monitoramento-python-hardware/relatorio-admin.pdf");
+    var script = path.resolve("scripts/relatorioAdminPDF.py");
+    var pdf = path.resolve("scripts/relatorio-admin.pdf");
 
     var args = destino === "slack" ? [script, "slack"] : [script];
 
     execFile(python, args, { cwd: path.dirname(script) }, function (erro, stdout, stderr) {
         if (erro) {
             console.error("Erro no PDF/Slack:", stderr || erro.message);
-            return res.status(500).json({ erro: "Falha ao processar relatório." });
+            return res.status(500).json({
+                erro: "Falha ao processar relatório.",
+                detalhe: (stderr || erro.message || "").trim()
+            });
         }
 
         if (destino === "slack") {
