@@ -409,7 +409,6 @@ function carregarTabela(h) {
                     '<td>' + (r.componente || "—") + '</td>' +
                     '<td>' + valor + '</td>' +
                     '<td><span class="inc-badge ' + gravCls + '">' + r.gravidade + '</span></td>' +
-                    '<td><span class="inc-status ' + statusCls + '">' + r.status_slack + '</span></td>' +
                     '</tr>';
             }).join("");
         })
