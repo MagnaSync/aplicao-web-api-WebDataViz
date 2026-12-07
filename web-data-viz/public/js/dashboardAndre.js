@@ -402,7 +402,6 @@ function carregarTabela(h) {
                     : r.status_slack === "Sem chamado"          ? "status-sem"
                     : "status-ab";
 
-                var tempo = formatarTempo(r.minutos_aberto);
                 var valor = r.valor !== null ? r.valor + (r.unidade ? " " + r.unidade : "") : "—";
 
                 return '<tr>' +
@@ -411,7 +410,6 @@ function carregarTabela(h) {
                     '<td>' + valor + '</td>' +
                     '<td><span class="inc-badge ' + gravCls + '">' + r.gravidade + '</span></td>' +
                     '<td><span class="inc-status ' + statusCls + '">' + r.status_slack + '</span></td>' +
-                    '<td>' + tempo + '</td>' +
                     '</tr>';
             }).join("");
         })
